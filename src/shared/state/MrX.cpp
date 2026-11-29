@@ -14,8 +14,15 @@ namespace state {
 
     int MrX::getNbOfTickets(Ticket ticket)
     {
-        if  (ticket == BlackTicket) return nb_black_tickets;
-        return -1;
+        switch (ticket)
+        {
+            case BlackTicket: return nb_black_tickets;
+            case TaxiTicket: return 1;
+            case BusTicket: return 1;
+            case TrainTicket: return 1;
+            default:  return -1;
+        }
+
     }
 
     bool MrX::hasDoubleTicket() const{

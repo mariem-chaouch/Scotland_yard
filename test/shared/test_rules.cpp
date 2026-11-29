@@ -189,9 +189,9 @@ BOOST_AUTO_TEST_CASE(TestMoveRefusedWithoutTicket)
   Player* detective = game.getPlayers()[1];               // en 13, 13-14 taxi existe
 
   BOOST_CHECK(Rules::isLegalMove(game, 1, 14, TaxiTicket));
-  for (int i = 0; i < 100 && detective->hasTicket(TaxiTicket); i++)
+  for (int i = 0; i < 100 && (detective->getNbOfTickets(TaxiTicket) > 0); i++)
     detective->useTransportTicket(TaxiTicket);            // on vide ses tickets Taxi
-  BOOST_REQUIRE(!detective->hasTicket(TaxiTicket));
+  BOOST_REQUIRE(!(detective->getNbOfTickets(TaxiTicket) > 0));
   BOOST_CHECK(!Rules::isLegalMove(game, 1, 14, TaxiTicket));
 }
 
