@@ -1,5 +1,6 @@
 #include "InfoLayer.h"
 
+#include <string>
 #include <SFML/Graphics.hpp>
 
 #include "state/MrX.h"
@@ -14,15 +15,13 @@ namespace render {
     {
         // Load emptyMove texture
         textures.push_back(std::make_unique<sf::Texture>());
-
-        // Load ticket textures
         if (!textures.back()->loadFromFile(RESOURCE_DIR "/emptyMove.png"))
             throw std::runtime_error("Failed to load emptyMove.png");
 
+        // Load ticket textures
         textures.push_back(std::make_unique<sf::Texture>());
-
         if (!textures.back()->loadFromFile(RESOURCE_DIR "/taxiMove.png"))
-            throw std::runtime_error("Failed to load busMove.png");
+            throw std::runtime_error("Failed to load taxiMove.png");
 
         textures.push_back(std::make_unique<sf::Texture>());
         if (!textures.back()->loadFromFile(RESOURCE_DIR "/busMove.png"))
@@ -30,13 +29,11 @@ namespace render {
 
         textures.push_back(std::make_unique<sf::Texture>());
         if (!textures.back()->loadFromFile(RESOURCE_DIR "/trainMove.png"))
-            throw std::runtime_error("Failed to load busMove.png");
+            throw std::runtime_error("Failed to load trainMove.png");
 
         textures.push_back(std::make_unique<sf::Texture>());
         if (!textures.back()->loadFromFile(RESOURCE_DIR "/blackMove.png"))
-            throw std::runtime_error("Failed to load busMove.png");
-
-
+            throw std::runtime_error("Failed to load blackMove.png");
 
         // Create 24 emptyMove sprites
         for (int i = 0; i < 24; ++i)
@@ -83,26 +80,17 @@ namespace render {
         const float spriteSize = 45.f;
         const float spriteSpacing = 15.f;
 
-        /*std::vector<std::pair<int, state::Ticket>> history;
-        for (auto * player: gameState.getPlayers())
+        // ===== Carnet de Mister X : son vrai historique =====
+        std::vector<std::pair<int, state::Ticket>> history;
+        for (auto* player : gameState.getPlayers())
         {
             if (auto* mrX = dynamic_cast<state::MrX*>(player))
             {
                 history = mrX->getHistory();
                 break;
             }
-        }*/
-        // Temporary history for rendering tests
-        static const std::vector<std::pair<int, state::Ticket>> history = {
-            {15, state::Ticket::TaxiTicket},
-            {23, state::Ticket::BusTicket},
-            {45, state::Ticket::TrainTicket},
-            {67, state::Ticket::BlackTicket},
-            {89, state::Ticket::TaxiTicket},
-            {102, state::Ticket::BusTicket},
-            {120, state::Ticket::BlackTicket},
-            {145, state::Ticket::TrainTicket}
-        };
+        }
+
         for (int i = 0; i < 24; ++i)
         {
             std::size_t textureIndex = 0;
@@ -147,10 +135,26 @@ namespace render {
             target.draw(sprites[i]);
         }
 
+        // ===== Compteurs : tickets du joueur dont c'est le tour =====
+        const state::Ticket tickets[4] = {
+            state::TaxiTicket, state::BusTicket, state::TrainTicket, state::BlackTicket
+        };
+        state::Player* current = gameState.getCurrentPlayer();
+        bool currentIsMrX = (dynamic_cast<state::MrX*>(current) != nullptr);
+
+        for (std::size_t i = 0; i < 4; ++i)
+        {
+            if (current == nullptr)
+                texts[i].setString("0");
+            else if (currentIsMrX && tickets[i] != state::BlackTicket)
+                texts[i].setString(L"\u221E");                                   // ∞ : illimité
+            else
+                texts[i].setString(std::to_string(current->getNbOfTickets(tickets[i])));
+        }
+
         const float startX = 30.f;
         const float startY = 30.f;
         const float spacing = 55.f;
-
 
         for (std::size_t i = 0; i < 4; ++i)
         {
