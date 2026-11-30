@@ -89,7 +89,7 @@ Board::Board ( )
 }
 Board::~Board () = default;
 
-std::vector<int> Board::getNeighbors (int stationId)
+std::vector<int> Board::getNeighbors (int stationId) const
 {
     auto it = stationVertices.find(stationId);
 
@@ -135,7 +135,7 @@ void Board::addConnection (int station1Id, int station2Id, Connection connection
     boost::add_edge(it1->second, it2->second, connection, transportMap);
 }
 
-bool Board::areConnected (int station1Id, int station2Id)
+bool Board::areConnected (int station1Id, int station2Id) const
 {
     auto it1 = stationVertices.find(station1Id);
     auto it2 = stationVertices.find(station2Id);
@@ -161,13 +161,30 @@ const Station& Board::getStation (int stationId) const
     return transportMap[it->second];
 }
 
-Station& Board::getStation (int stationId)
-{
-    auto it = stationVertices.find(stationId);
+std::vector<Transport> Board::getTransportsBetween(int station1Id, int station2Id) const {
+    std::vector<Transport> result;
+    auto it1 = stationVertices.find(station1Id);
+    auto it2 = stationVertices.find(station2Id);
+    if (it1 == stationVertices.end() || it2 == stationVertices.end())
+        return result;                                  // station inconnue : aucune liaison
 
-    if (it == stationVertices.end())
-    {
-        throw std::invalid_argument("Station does not exist");
+    auto edges = boost::out_edges(it1->second, transportMap);
+    for (auto e = edges.first; e != edges.second; ++e) {
+        if (boost::target(*e, transportMap) == it2->second)
+            result.push_back(transportMap[*e].getTransport());
     }
-    return transportMap[it->second];
+    return result;
+}
+bool Board::isStationTaken(int stationId) const {
+    auto it = stationVertices.find(stationId);
+    if (it == stationVertices.end())
+        return false;
+    return transportMap[it->second].isTaken();      // ← Station::isTaken()
+}
+
+void Board::setStationTaken(int stationId, bool taken) {
+    auto it = stationVertices.find(stationId);
+    if (it == stationVertices.end())
+        return;
+    transportMap[it->second].setTaken(taken);       // ← Station::setTaken()
 }
