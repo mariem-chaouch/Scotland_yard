@@ -171,6 +171,14 @@ namespace render {
         // Initial update
         playersLayerPtr->update();
         infoLayerPtr->update();
+        /*
+        // Temporary Observer test
+        auto players = gameState.getPlayers();
 
+        if (players.size() > 1)
+        {
+            players[1]->useTransportTicket(state::Ticket::TaxiTicket);
+            gameState.setCurrentPlayer(players[1]);
+        }*/
     }
 }
