@@ -54,3 +54,9 @@ void state::GameState::setCurrentPlayer(Player* player) {
 }
 
 
+void state::GameState::setStationTaken(int stationId, bool taken) {
+    board.setStationTaken(stationId, taken);
+}
+void state::GameState::setTurn(int turn) {
+    this->turn = turn;
+}

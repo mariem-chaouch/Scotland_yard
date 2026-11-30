@@ -15,7 +15,7 @@ namespace state {
             case TaxiTicket: return nb_taxi;
             case BusTicket: return nb_bus;
             case TrainTicket: return nb_train;
-            default:  return -1;
+            default:  return 0;
         }
     }
 
