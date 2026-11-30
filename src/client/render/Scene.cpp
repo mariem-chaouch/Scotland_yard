@@ -7,6 +7,7 @@
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
+#include "state/Observer.h"
 
 namespace render {
     Scene::Scene(state::GameState& gameState):
@@ -110,15 +111,15 @@ namespace render {
                                 switch (transport)
                                 {
                                     case 0:
-                                        std::cout << "Taxi selected!" << std::endl;
-                                        break;
-
-                                    case 1:
                                         std::cout << "Train selected!" << std::endl;
                                         break;
 
-                                    case 2:
+                                    case 1:
                                         std::cout << "Bus selected!" << std::endl;
+                                        break;
+
+                                    case 2:
+                                        std::cout << "Taxi selected!" << std::endl;
                                         break;
                                 }
                             }
@@ -136,21 +137,40 @@ namespace render {
 
     void Scene::startGame()
     {
+        // Unregister previous observers
+        for (auto& layer : layers)
+        {
+            if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
+            {
+                gameState.removeObserver(observer);
+            }
+        }
         layers.clear();
-
+        //Create BoardLayer
         auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
         BoardLayer* boardLayerPtr = boardLayer.get();
+        // Create InfoLayer
+        auto infoLayer = std::make_unique<InfoLayer>(gameState);
+        // Create PlayersLayer
+        auto playersLayer = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
 
+        // Keep pointers for observer registration
+        auto* playersLayerPtr = playersLayer.get();
+        auto* infoLayerPtr = infoLayer.get();
+
+        // Transfer ownership to Scene
         layers.push_back(std::move(boardLayer));
-
-        layers.push_back(
-            std::make_unique<PlayersLayer>(gameState, *boardLayerPtr)
-        );
-
-        layers.push_back(
-            std::make_unique<InfoLayer>(gameState)
-        );
+        layers.push_back(std::move(playersLayer));
+        layers.push_back(std::move(infoLayer));
 
         initScene();
+        // Register observers
+        gameState.addObserver(playersLayerPtr);
+        gameState.addObserver(infoLayerPtr);
+
+        // Initial update
+        playersLayerPtr->update();
+        infoLayerPtr->update();
+
     }
 }

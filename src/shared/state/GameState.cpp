@@ -50,6 +50,7 @@ state::Player* state::GameState::getCurrentPlayer() const{
 
 void state::GameState::setCurrentPlayer(Player* player) {
     current_player = player;
+    notifyObservers();
 }
 
 

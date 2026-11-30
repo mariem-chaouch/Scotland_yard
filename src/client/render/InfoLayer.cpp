@@ -185,6 +185,10 @@ namespace render {
             target.draw(texts[i]);
         }
     }
+    void InfoLayer::update()
+    {
+        std::cout << "InfoLayer notified" << std::endl;
+    }
 
     /*void InfoLayer::hideSelection()
     {
