@@ -93,5 +93,9 @@ void PlayersLayer::drawPawn(
 
     target.draw(pawn);
 }
+    void PlayersLayer::update()
+    {
+        std::cout << "PlayersLayer notified" << std::endl;
+    }
 
 } // namespace render

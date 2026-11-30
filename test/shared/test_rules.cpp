@@ -189,9 +189,9 @@ BOOST_AUTO_TEST_CASE(TestMoveRefusedWithoutTicket)
   Player* detective = game.getPlayers()[1];               // en 13, 13-14 taxi existe
 
   BOOST_CHECK(Rules::isLegalMove(game, 1, 14, TaxiTicket));
-  for (int i = 0; i < 100 && detective->hasTicket(TaxiTicket); i++)
+  for (int i = 0; i < 100 && (detective->getNbOfTickets(TaxiTicket) > 0); i++)
     detective->useTransportTicket(TaxiTicket);            // on vide ses tickets Taxi
-  BOOST_REQUIRE(!detective->hasTicket(TaxiTicket));
+  BOOST_REQUIRE(!(detective->getNbOfTickets(TaxiTicket) > 0));
   BOOST_CHECK(!Rules::isLegalMove(game, 1, 14, TaxiTicket));
 }
 
@@ -287,9 +287,9 @@ BOOST_AUTO_TEST_CASE(TestDoubleMoveNotEnoughBlackTickets)
   GameState& game = engine.getState();
   MrX* mrx = dynamic_cast<MrX*>(game.getPlayers()[0]);
   BOOST_REQUIRE(mrx != nullptr);
-  for (int i = 0; i < 20 && mrx->getNbBlackTickets() >= 2; i++)
+  for (int i = 0; i < 20 && mrx->getNbOfTickets(BlackTicket) >= 2; i++)
     mrx->useTransportTicket(BlackTicket);
-  BOOST_REQUIRE(mrx->getNbBlackTickets() < 2);
+  BOOST_REQUIRE(mrx->getNbOfTickets(BlackTicket) < 2);
   BOOST_CHECK(!Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, BlackTicket));
 }
 

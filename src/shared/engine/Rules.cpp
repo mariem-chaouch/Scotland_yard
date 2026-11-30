@@ -45,10 +45,9 @@ bool Rules::isLegalMove(state::GameState& game, int playerId,
     }
 
     state::Player* player = players[playerId];
-    if (!(player->getNbOfTickets(ticket)>0)) {
-        return false;
-    }
-
+        if (player->getNbOfTickets(ticket) <= 0) {
+            return false;
+        }
     int from = player->getCurrentStationId();
     std::vector<state::Transport> transports =
         game.getBoard().getTransportsBetween(from, destination);
@@ -157,7 +156,7 @@ bool Rules::isLegalDoubleMove(state::GameState& game, int playerId,
 
     bool mrXUsesTwoBlackTickets = (firstTicket == state::BlackTicket &&
                                    secondTicket == state::BlackTicket);
-    if (mrXUsesTwoBlackTickets && mrx->getNbBlackTickets() < NB_BLACK_FOR_DOUBLE_BLACK)
+    if (mrXUsesTwoBlackTickets && mrx->getNbOfTickets(state::BlackTicket) < NB_BLACK_FOR_DOUBLE_BLACK)
         return false;
 
     if (!isLegalMove(game, playerId, firstDestination, firstTicket))
@@ -222,12 +221,7 @@ bool Rules::isLegalStart(state::GameState& game, int playerId, int station) {
     if (game.getTurn() > LAST_TURN)
         return MRX;                                    // il a tenu jusqu'au bout
 
-    if (game.getCurrentPlayer() == players[MRX_INDEX] && getLegalMoves(game, MRX_INDEX
-
-
-
-
-    ).empty())
+    if (game.getCurrentPlayer() == players[MRX_INDEX] && getLegalMoves(game, MRX_INDEX).empty())
         return DETECTIVES;                             // Mr X est bloqué
 
     return MRX;                                        // tous les détectives sont bloqués

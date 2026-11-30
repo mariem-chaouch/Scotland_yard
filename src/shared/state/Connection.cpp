@@ -3,11 +3,7 @@
 //
 #include "Connection.h"
 
-#include <iostream>
-
-state::Connection::Connection(Transport mean): mean (mean) {
-
-}
+state::Connection::Connection(Transport mean): mean (mean) {}
 
 state::Connection::~Connection() = default;
 

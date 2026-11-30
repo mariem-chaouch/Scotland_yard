@@ -40,39 +40,28 @@ BOOST_AUTO_TEST_CASE(TestPlayerMakeMove)
 BOOST_AUTO_TEST_CASE(TestDetectiveStartTickets)
 {
   Detective d("rouge");
-  BOOST_CHECK(d.hasTicket(TaxiTicket));
-  BOOST_CHECK(d.hasTicket(BusTicket));
-  BOOST_CHECK(d.hasTicket(TrainTicket));
-  BOOST_CHECK(!d.hasTicket(BlackTicket));   // un détective n'a pas de Black Ticket
+  BOOST_CHECK((d.getNbOfTickets(TaxiTicket) > 0));
+  BOOST_CHECK((d.getNbOfTickets(BusTicket) > 0));
+  BOOST_CHECK((d.getNbOfTickets(TrainTicket) > 0));
+  BOOST_CHECK(!(d.getNbOfTickets(BlackTicket) > 0));   // un détective n'a pas de Black Ticket
 }
 
 BOOST_AUTO_TEST_CASE(TestDetectiveUsesAllTrainTickets)
 {
   Detective d("rouge");
   for (int i = 0; i < 4; i++) {             // 4 tickets métro au départ
-    BOOST_CHECK(d.hasTicket(TrainTicket));
+    BOOST_CHECK((d.getNbOfTickets(TrainTicket) > 0));
     d.useTransportTicket(TrainTicket);
   }
-  BOOST_CHECK(!d.hasTicket(TrainTicket));   // plus aucun
-  BOOST_CHECK(d.hasTicket(TaxiTicket));     // les autres ne sont pas touchés
+  BOOST_CHECK(!(d.getNbOfTickets(TrainTicket) > 0));   // plus aucun
+  BOOST_CHECK((d.getNbOfTickets(TaxiTicket) > 0));     // les autres ne sont pas touchés
 }
 
 BOOST_AUTO_TEST_CASE(TestDetectiveTicketsNeverNegative)
 {
   Detective d("rouge");
   for (int i = 0; i < 10; i++) d.useTransportTicket(TrainTicket);  // plus que 4
-  BOOST_CHECK(!d.hasTicket(TrainTicket));
-}
-
-BOOST_AUTO_TEST_CASE(TestDetectiveBusAndBlackTickets)
-{
-  Detective d("vert");
-  for (int i = 0; i < 8; i++) d.useTransportTicket(BusTicket);   // 8 tickets bus au départ
-  BOOST_CHECK(!d.hasTicket(BusTicket));
-
-  d.useTransportTicket(BlackTicket);       // un détective ne peut pas l'utiliser : rien ne change
-  BOOST_CHECK(d.hasTicket(TaxiTicket));
-  BOOST_CHECK(d.hasTicket(TrainTicket));
+  BOOST_CHECK(!(d.getNbOfTickets(TrainTicket) > 0));
 }
 
 // ---------- MrX ----------
@@ -80,7 +69,7 @@ BOOST_AUTO_TEST_CASE(TestDetectiveBusAndBlackTickets)
 BOOST_AUTO_TEST_CASE(TestMrXStartTickets)
 {
   MrX x("noir");
-  BOOST_CHECK(x.hasTicket(BlackTicket));
+  BOOST_CHECK((x.getNbOfTickets(BlackTicket) > 0));
   BOOST_CHECK(x.hasDoubleTicket());
 }
 
@@ -88,17 +77,17 @@ BOOST_AUTO_TEST_CASE(TestMrXBlackTickets)
 {
   MrX x("noir");
   for (int i = 0; i < 5; i++) {             // 5 Black Tickets au départ
-    BOOST_CHECK(x.hasTicket(BlackTicket));
+    BOOST_CHECK((x.getNbOfTickets(BlackTicket) > 0));
     x.useTransportTicket(BlackTicket);
   }
-  BOOST_CHECK(!x.hasTicket(BlackTicket));
+  BOOST_CHECK(!(x.getNbOfTickets(BlackTicket) > 0));
 }
 
 BOOST_AUTO_TEST_CASE(TestMrXNormalTicketsDontUseBlack)
 {
   MrX x("noir");
   for (int i = 0; i < 10; i++) x.useTransportTicket(TaxiTicket);  // pioche commune
-  BOOST_CHECK(x.hasTicket(BlackTicket));          // aucun Black Ticket consommé
+  BOOST_CHECK((x.getNbOfTickets(BlackTicket) > 0));          // aucun Black Ticket consommé
 }
 
 BOOST_AUTO_TEST_CASE(TestMrXDoubleTickets)
@@ -137,31 +126,31 @@ BOOST_AUTO_TEST_CASE(TestPolymorphismThroughPlayerPointer)
 
   MrX* x = dynamic_cast<MrX*>(p.get());
   BOOST_REQUIRE(x != nullptr);
-  BOOST_CHECK(!x->hasTicket(BlackTicket));        // prouve que MrX::useTransportTicket a été appelé
+  BOOST_CHECK(!(x->getNbOfTickets(BlackTicket) > 0));        // prouve que MrX::useTransportTicket a été appelé
 }
 
 BOOST_AUTO_TEST_CASE(TestDetectiveBusAndBlackTickets)
 {
   Detective d("vert");
   for (int i = 0; i < 8; i++) d.useTransportTicket(BusTicket);   // 8 tickets bus au départ
-  BOOST_CHECK(!d.hasTicket(BusTicket));
+  BOOST_CHECK(!(d.getNbOfTickets(BusTicket) > 0));
   d.useTransportTicket(BusTicket);
-  BOOST_CHECK(!d.hasTicket(BusTicket));
+  BOOST_CHECK(!(d.getNbOfTickets(BusTicket) > 0));
 
   d.useTransportTicket(BlackTicket);       // un détective ne peut pas l'utiliser : rien ne change
-  BOOST_CHECK(d.hasTicket(TaxiTicket));
-  BOOST_CHECK(d.hasTicket(TrainTicket));
+  BOOST_CHECK((d.getNbOfTickets(TaxiTicket) > 0));
+  BOOST_CHECK((d.getNbOfTickets(TrainTicket) > 0));
 }
 
 BOOST_AUTO_TEST_CASE(TestDetectiveUsesAllTaxiTickets)
 {
   Detective d("vert");
   for (int i = 0; i < 11; ++i) {
-    BOOST_REQUIRE(d.hasTicket(TaxiTicket));
+    BOOST_REQUIRE((d.getNbOfTickets(TaxiTicket) > 0));
     d.useTransportTicket(TaxiTicket);
   }
 
-  BOOST_CHECK(!d.hasTicket(TaxiTicket));
+  BOOST_CHECK(!(d.getNbOfTickets(TaxiTicket) > 0));
   d.useTransportTicket(TaxiTicket);
-  BOOST_CHECK(!d.hasTicket(TaxiTicket));
+  BOOST_CHECK(!(d.getNbOfTickets(TaxiTicket) > 0));
 }

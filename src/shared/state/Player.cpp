@@ -16,8 +16,8 @@ namespace state {
     }
 
     bool Player::makeMove(int destinationId, Ticket ticket) {
-        useTransportTicket(ticket);          // appelle la version de MrX ou de Detective
         currentStationId = destinationId;
+        useTransportTicket(ticket);
         return true;
     }
 
