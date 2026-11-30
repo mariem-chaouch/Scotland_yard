@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "BoardLayer.h"
+#include "GameOverLayer.h"
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
@@ -17,6 +18,7 @@ namespace render {
         auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
         BoardLayer* boardLayerPtr = boardLayer.get();
         layers.push_back(std::make_unique<MainMenuLayer>());
+        //layers.push_back(std::make_unique<GameOverLayer>());
         /*layers.push_back(std::move(boardLayer));
         layers.push_back(std::make_unique<PlayersLayer>(gameState, *boardLayerPtr));
         layers.push_back(std::make_unique<InfoLayer>(gameState));*/
@@ -31,7 +33,7 @@ namespace render {
 
     void Scene::drawScene()
     {
-        window.clear(sf::Color(170,170,170));
+        window.clear(sf::Color(5,16,29));
 
         for (auto& layer : layers) {
             layer->draw(window);

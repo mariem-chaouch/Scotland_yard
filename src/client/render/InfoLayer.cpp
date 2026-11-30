@@ -152,7 +152,7 @@ namespace render {
 
             sprites[i].setScale(scale, scale);
 
-            sprites[i].setPosition( windowSize.x /2 + (i - 12) * (spriteSize + spriteSpacing),
+            sprites[i].setPosition( windowSize.x + (i - 24) * (spriteSize + spriteSpacing),
                 windowSize.y - panelHeight +
                     (panelHeight - textureSize.y * scale) / 2.f
             );

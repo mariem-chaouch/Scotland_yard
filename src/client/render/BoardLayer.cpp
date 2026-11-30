@@ -81,7 +81,7 @@ namespace render {
         const float height = textureSize.y * scale;
 
         sprites[0].setPosition(
-            (windowSize.x - width) / 2.f,
+            (windowSize.x - width),
             (windowSize.y - mapYoffset - height) / 2.f
         );
 
