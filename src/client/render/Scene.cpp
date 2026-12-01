@@ -160,7 +160,7 @@ namespace render {
 
         // Transfer ownership to Scene
         layers.push_back(std::move(boardLayer));
-        layers.push_back(std::move(playersLayer));
+        //layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
         initScene();

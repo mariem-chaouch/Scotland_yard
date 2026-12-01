@@ -91,16 +91,16 @@
   <dia:layer name="Arrière-plan" visible="true" connectable="true" active="true">
     <dia:object type="UML - LargePackage" version="0" id="O0">
       <dia:attribute name="obj_pos">
-        <dia:point val="-50,-3"/>
+        <dia:point val="-50,-2"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-50.05,-4.05;-37.95,9.05"/>
+        <dia:rectangle val="-50.05,-3.05;-37.95,10.05"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-50,-3"/>
+        <dia:point val="-50,-2"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="12"/>
@@ -179,19 +179,19 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O2">
       <dia:attribute name="obj_pos">
-        <dia:point val="-14,12"/>
+        <dia:point val="-11.9899,12.1297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-14.05,11.95;7.725,19.45"/>
+        <dia:rectangle val="-12.0399,12.0797;9.7351,20.3797"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-14,12"/>
+        <dia:point val="-11.9899,12.1297"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="21.675000000000001"/>
       </dia:attribute>
       <dia:attribute name="elem_height">
-        <dia:real val="7.4000000000000004"/>
+        <dia:real val="8.1999999999999993"/>
       </dia:attribute>
       <dia:attribute name="name">
         <dia:string>#Layer#</dia:string>
@@ -457,6 +457,54 @@
               </dia:attribute>
               <dia:attribute name="type">
                 <dia:string>#sf::RenderTarget&amp;#</dia:string>
+              </dia:attribute>
+              <dia:attribute name="value">
+                <dia:string>##</dia:string>
+              </dia:attribute>
+              <dia:attribute name="comment">
+                <dia:string>##</dia:string>
+              </dia:attribute>
+              <dia:attribute name="kind">
+                <dia:enum val="0"/>
+              </dia:attribute>
+            </dia:composite>
+          </dia:attribute>
+        </dia:composite>
+        <dia:composite type="umloperation">
+          <dia:attribute name="name">
+            <dia:string>#loadTextureFromFile#</dia:string>
+          </dia:attribute>
+          <dia:attribute name="stereotype">
+            <dia:string>##</dia:string>
+          </dia:attribute>
+          <dia:attribute name="type">
+            <dia:string>#void#</dia:string>
+          </dia:attribute>
+          <dia:attribute name="visibility">
+            <dia:enum val="2"/>
+          </dia:attribute>
+          <dia:attribute name="comment">
+            <dia:string>##</dia:string>
+          </dia:attribute>
+          <dia:attribute name="abstract">
+            <dia:boolean val="false"/>
+          </dia:attribute>
+          <dia:attribute name="inheritance_type">
+            <dia:enum val="2"/>
+          </dia:attribute>
+          <dia:attribute name="query">
+            <dia:boolean val="false"/>
+          </dia:attribute>
+          <dia:attribute name="class_scope">
+            <dia:boolean val="false"/>
+          </dia:attribute>
+          <dia:attribute name="parameters">
+            <dia:composite type="umlparameter">
+              <dia:attribute name="name">
+                <dia:string>#filePath#</dia:string>
+              </dia:attribute>
+              <dia:attribute name="type">
+                <dia:string>#std::string#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -1653,17 +1701,17 @@
     </dia:object>
     <dia:object type="UML - Generalization" version="1" id="O6">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,12"/>
+        <dia:point val="-1.1524,12.1297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-4.0125,-14.0008;-2.3125,12.05"/>
+        <dia:rectangle val="-2.735,-14.0008;-0.3024,12.1797"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,12"/>
-        <dia:point val="-3.1625,-13.0808"/>
+        <dia:point val="-1.1524,12.1297"/>
+        <dia:point val="-1.1524,-13.0808"/>
         <dia:point val="-2.685,-13.0808"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -1702,17 +1750,17 @@
     </dia:object>
     <dia:object type="UML - Generalization" version="1" id="O7">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,12"/>
+        <dia:point val="-1.1524,12.1297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-5.05,-6.22;-2.3125,12.05"/>
+        <dia:rectangle val="-5.05,-6.22;-0.3024,12.1797"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,12"/>
-        <dia:point val="-3.1625,-5.3"/>
+        <dia:point val="-1.1524,12.1297"/>
+        <dia:point val="-1.1524,-5.3"/>
         <dia:point val="-5,-5.3"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -1751,13 +1799,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O8">
       <dia:attribute name="obj_pos">
-        <dia:point val="-12,26"/>
+        <dia:point val="-10.1844,22.2392"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-12.05,25.95;6.05,34.25"/>
+        <dia:rectangle val="-10.2344,22.1892;7.8656,30.4892"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-12,26"/>
+        <dia:point val="-10.1844,22.2392"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="18"/>
@@ -2104,19 +2152,19 @@
     </dia:object>
     <dia:object type="UML - Association" version="2" id="O9">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,19.4"/>
+        <dia:point val="-1.1524,20.3297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-3.75,19.35;-2.25,26.7497"/>
+        <dia:rectangle val="-1.9344,19.9893;-0.4344,22.9889"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,19.4"/>
-        <dia:point val="-3.1625,22.3249"/>
-        <dia:point val="-3,22.3249"/>
-        <dia:point val="-3,25.9497"/>
+        <dia:point val="-1.1524,20.3297"/>
+        <dia:point val="-1.1524,20.9093"/>
+        <dia:point val="-1.1844,20.9093"/>
+        <dia:point val="-1.1844,22.1889"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="1"/>
@@ -2185,13 +2233,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O10">
       <dia:attribute name="obj_pos">
-        <dia:point val="-47,6"/>
+        <dia:point val="-47,7"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-47.05,5.95;-42.04,7.45"/>
+        <dia:rectangle val="-47.05,6.95;-42.04,8.45"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-47,6"/>
+        <dia:point val="-47,7"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="4.9100000000000001"/>
@@ -2299,13 +2347,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O11">
       <dia:attribute name="obj_pos">
-        <dia:point val="-46,-2"/>
+        <dia:point val="-46,-1"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-46.05,-2.05;-43.08,-0.55"/>
+        <dia:rectangle val="-46.05,-1.05;-43.08,0.45"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-46,-2"/>
+        <dia:point val="-46,-1"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="2.8700000000000001"/>
@@ -2413,19 +2461,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O12">
       <dia:attribute name="obj_pos">
-        <dia:point val="-12,28.7"/>
+        <dia:point val="-10.1844,24.9392"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.4907,6.25;-11.95,28.75"/>
+        <dia:rectangle val="-42.4907,7.25;-10.1344,24.9892"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-12,28.7"/>
-        <dia:point val="-33,28.7"/>
-        <dia:point val="-33,6.7"/>
-        <dia:point val="-42.0407,6.7"/>
+        <dia:point val="-10.1844,24.9392"/>
+        <dia:point val="-33,24.9392"/>
+        <dia:point val="-33,7.7"/>
+        <dia:point val="-42.0407,7.7"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -2469,7 +2517,7 @@
         <dia:point val="-26,-11.8808"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-43.58,-11.9308;-25.95,-0.85"/>
+        <dia:rectangle val="-43.58,-11.9308;-25.95,0.15"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
@@ -2477,8 +2525,8 @@
       <dia:attribute name="orth_points">
         <dia:point val="-26,-11.8808"/>
         <dia:point val="-36,-11.8808"/>
-        <dia:point val="-36,-1.3"/>
-        <dia:point val="-43.13,-1.3"/>
+        <dia:point val="-36,-0.3"/>
+        <dia:point val="-43.13,-0.3"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -2522,7 +2570,7 @@
         <dia:point val="-26,-4.1"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.54,-4.15;-25.95,7.15"/>
+        <dia:rectangle val="-42.54,-4.15;-25.95,8.15"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
@@ -2530,8 +2578,8 @@
       <dia:attribute name="orth_points">
         <dia:point val="-26,-4.1"/>
         <dia:point val="-33,-4.1"/>
-        <dia:point val="-33,6.7"/>
-        <dia:point val="-42.09,6.7"/>
+        <dia:point val="-33,7.7"/>
+        <dia:point val="-42.09,7.7"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -2575,7 +2623,7 @@
         <dia:point val="-26,10.1"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.4907,6.25;-25.95,10.15"/>
+        <dia:rectangle val="-42.4907,7.25;-25.95,10.15"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
@@ -2583,8 +2631,8 @@
       <dia:attribute name="orth_points">
         <dia:point val="-26,10.1"/>
         <dia:point val="-33,10.1"/>
-        <dia:point val="-33,6.7"/>
-        <dia:point val="-42.0407,6.7"/>
+        <dia:point val="-33,7.7"/>
+        <dia:point val="-42.0407,7.7"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -2625,22 +2673,22 @@
     </dia:object>
     <dia:object type="UML - LargePackage" version="0" id="O16">
       <dia:attribute name="obj_pos">
-        <dia:point val="-50,11"/>
+        <dia:point val="-50,11.4539"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-50.05,9.95;-36.95,27.05"/>
+        <dia:rectangle val="-50.05,10.4039;-37.95,28.05"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-50,11"/>
+        <dia:point val="-50,11.4539"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
-        <dia:real val="13"/>
+        <dia:real val="12"/>
       </dia:attribute>
       <dia:attribute name="elem_height">
-        <dia:real val="16"/>
+        <dia:real val="16.54610627148746"/>
       </dia:attribute>
       <dia:attribute name="name">
         <dia:string>#sf#</dia:string>
@@ -2669,13 +2717,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O17">
       <dia:attribute name="obj_pos">
-        <dia:point val="-49,23.7"/>
+        <dia:point val="-49,25.0617"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-49.05,23.65;-42.3675,25.15"/>
+        <dia:rectangle val="-49.05,25.0117;-42.3675,26.5117"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-49,23.7"/>
+        <dia:point val="-49,25.0617"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="6.5825000000000005"/>
@@ -2783,19 +2831,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O18">
       <dia:attribute name="obj_pos">
-        <dia:point val="-12,29.5"/>
+        <dia:point val="-10.1844,25.7392"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.8675,23.95;-11.95,29.55"/>
+        <dia:rectangle val="-42.8675,24.8305;-10.1344,26.4305"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-12,29.5"/>
-        <dia:point val="-33,29.5"/>
-        <dia:point val="-33,24.4"/>
-        <dia:point val="-42.4175,24.4"/>
+        <dia:point val="-10.1844,25.7392"/>
+        <dia:point val="-33,25.7392"/>
+        <dia:point val="-33,25.7617"/>
+        <dia:point val="-42.4175,25.7617"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -2836,13 +2884,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O19">
       <dia:attribute name="obj_pos">
-        <dia:point val="-49,14.0045"/>
+        <dia:point val="-49,14.4584"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-49.05,13.9545;-44.635,15.4545"/>
+        <dia:rectangle val="-49.05,14.4084;-44.635,15.9084"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-49,14.0045"/>
+        <dia:point val="-49,14.4584"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="4.3149999999999995"/>
@@ -2950,13 +2998,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O20">
       <dia:attribute name="obj_pos">
-        <dia:point val="-49,12.0545"/>
+        <dia:point val="-49,12.5084"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-49.05,12.0045;-42.615,13.5045"/>
+        <dia:rectangle val="-49.05,12.4584;-42.615,13.9584"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-49,12.0545"/>
+        <dia:point val="-49,12.5084"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="6.335"/>
@@ -3064,19 +3112,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O21">
       <dia:attribute name="obj_pos">
-        <dia:point val="-14,14.7"/>
+        <dia:point val="-11.9899,14.8297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-45.0864,13.7822;-13.95,15.3822"/>
+        <dia:rectangle val="-45.0864,14.0741;-11.9399,15.6741"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-14,14.7"/>
-        <dia:point val="-30,14.7"/>
-        <dia:point val="-30,14.7045"/>
-        <dia:point val="-44.6364,14.7045"/>
+        <dia:point val="-11.9899,14.8297"/>
+        <dia:point val="-30,14.8297"/>
+        <dia:point val="-30,15.1584"/>
+        <dia:point val="-44.6364,15.1584"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -3117,19 +3165,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O22">
       <dia:attribute name="obj_pos">
-        <dia:point val="-14,13.1"/>
+        <dia:point val="-11.9899,13.2297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-43.0673,12.0073;-13.95,13.6073"/>
+        <dia:rectangle val="-43.0673,12.299;-11.9399,13.899"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-14,13.1"/>
-        <dia:point val="-34,13.1"/>
-        <dia:point val="-34,12.7545"/>
-        <dia:point val="-42.6173,12.7545"/>
+        <dia:point val="-11.9899,13.2297"/>
+        <dia:point val="-34,13.2297"/>
+        <dia:point val="-34,13.2084"/>
+        <dia:point val="-42.6173,13.2084"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -3170,13 +3218,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O23">
       <dia:attribute name="obj_pos">
-        <dia:point val="-49,17.85"/>
+        <dia:point val="-49,18.3039"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-49.05,17.8;-43.0175,19.3"/>
+        <dia:rectangle val="-49.05,18.2539;-43.0175,19.7539"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-49,17.85"/>
+        <dia:point val="-49,18.3039"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="5.9325000000000001"/>
@@ -3284,19 +3332,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O24">
       <dia:attribute name="obj_pos">
-        <dia:point val="-14,18.9"/>
+        <dia:point val="-11.9899,19.0297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-43.5175,17.805;-13.95,19.405"/>
+        <dia:rectangle val="-43.5175,18.0968;-11.9399,19.6968"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-14,18.9"/>
-        <dia:point val="-28.3338,18.9"/>
-        <dia:point val="-28.3338,18.55"/>
-        <dia:point val="-43.0675,18.55"/>
+        <dia:point val="-11.9899,19.0297"/>
+        <dia:point val="-27.3287,19.0297"/>
+        <dia:point val="-27.3287,19.0039"/>
+        <dia:point val="-43.0675,19.0039"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -3337,17 +3385,17 @@
     </dia:object>
     <dia:object type="UML - Generalization" version="1" id="O25">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,11.9495"/>
+        <dia:point val="-1.1524,12.0794"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-7.05,3.78;-2.3125,11.9995"/>
+        <dia:rectangle val="-7.05,3.78;-0.3024,12.1294"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,11.9495"/>
-        <dia:point val="-3.1625,4.7"/>
+        <dia:point val="-1.1524,12.0794"/>
+        <dia:point val="-1.1524,4.7"/>
         <dia:point val="-7,4.7"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -3379,20 +3427,20 @@
         <dia:color val="#000000ff"/>
       </dia:attribute>
       <dia:connections>
-        <dia:connection handle="0" to="O2" connection="20"/>
+        <dia:connection handle="0" to="O2" connection="22"/>
         <dia:connection handle="1" to="O5" connection="4"/>
       </dia:connections>
       <dia:childnode parent="O1"/>
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O26">
       <dia:attribute name="obj_pos">
-        <dia:point val="-49,15.9"/>
+        <dia:point val="-49,16.3539"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-49.05,15.85;-45.43,17.35"/>
+        <dia:rectangle val="-49.05,16.3039;-45.43,17.8039"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-49,15.9"/>
+        <dia:point val="-49,16.3539"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="3.52"/>
@@ -3500,19 +3548,19 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O27">
       <dia:attribute name="obj_pos">
-        <dia:point val="-14,16.5"/>
+        <dia:point val="-11.9899,16.6297"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-45.93,15.63;-13.95,17.23"/>
+        <dia:rectangle val="-45.93,15.9218;-11.9399,17.5218"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-14,16.5"/>
-        <dia:point val="-30,16.5"/>
-        <dia:point val="-30,16.6"/>
-        <dia:point val="-45.48,16.6"/>
+        <dia:point val="-11.9899,16.6297"/>
+        <dia:point val="-30,16.6297"/>
+        <dia:point val="-30,17.0539"/>
+        <dia:point val="-45.48,17.0539"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -3904,17 +3952,17 @@
     </dia:object>
     <dia:object type="UML - Generalization" version="1" id="O30">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,11.9495"/>
+        <dia:point val="-1.1524,12.0794"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-4.0125,2.53;1.05,11.9995"/>
+        <dia:rectangle val="-2.0024,2.53;1.05,12.1294"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,11.9495"/>
-        <dia:point val="-3.1625,3.45"/>
+        <dia:point val="-1.1524,12.0794"/>
+        <dia:point val="-1.1524,3.45"/>
         <dia:point val="1,3.45"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -3946,7 +3994,7 @@
         <dia:color val="#000000ff"/>
       </dia:attribute>
       <dia:connections>
-        <dia:connection handle="0" to="O2" connection="20"/>
+        <dia:connection handle="0" to="O2" connection="22"/>
         <dia:connection handle="1" to="O29" connection="3"/>
       </dia:connections>
       <dia:childnode parent="O1"/>
@@ -4200,17 +4248,17 @@
     </dia:object>
     <dia:object type="UML - Generalization" version="1" id="O32">
       <dia:attribute name="obj_pos">
-        <dia:point val="-3.1625,11.9495"/>
+        <dia:point val="-1.1524,12.0794"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-4.0125,-4.22;1.05,11.9995"/>
+        <dia:rectangle val="-2.0024,-4.22;1.05,12.1294"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-3.1625,11.9495"/>
-        <dia:point val="-3.1625,-3.3"/>
+        <dia:point val="-1.1524,12.0794"/>
+        <dia:point val="-1.1524,-3.3"/>
         <dia:point val="1,-3.3"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -4242,26 +4290,26 @@
         <dia:color val="#000000ff"/>
       </dia:attribute>
       <dia:connections>
-        <dia:connection handle="0" to="O2" connection="20"/>
+        <dia:connection handle="0" to="O2" connection="22"/>
         <dia:connection handle="1" to="O31" connection="3"/>
       </dia:connections>
       <dia:childnode parent="O1"/>
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O33">
       <dia:attribute name="obj_pos">
-        <dia:point val="-26.0498,7.7"/>
+        <dia:point val="-26.0496,7.7"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.4919,6.25;-25.9998,7.88"/>
+        <dia:rectangle val="-42.4907,6.78;-25.9996,8.38"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-26.0498,7.7"/>
-        <dia:point val="-34.845,7.7"/>
-        <dia:point val="-34.845,6.7"/>
-        <dia:point val="-42.0419,6.7"/>
+        <dia:point val="-26.0496,7.7"/>
+        <dia:point val="-33,7.7"/>
+        <dia:point val="-33,7.7"/>
+        <dia:point val="-42.0407,7.7"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
         <dia:enum val="0"/>
@@ -4302,13 +4350,13 @@
     </dia:object>
     <dia:object type="UML - Class" version="0" id="O34">
       <dia:attribute name="obj_pos">
-        <dia:point val="-47,0.9208"/>
+        <dia:point val="-47,1.9208"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-47.05,0.8708;-42.7825,2.3708"/>
+        <dia:rectangle val="-47.05,1.8708;-42.7825,3.3708"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
-        <dia:point val="-47,0.9208"/>
+        <dia:point val="-47,1.9208"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
         <dia:real val="4.1674999999999995"/>
@@ -4416,17 +4464,17 @@
     </dia:object>
     <dia:object type="UML - Realizes" version="1" id="O35">
       <dia:attribute name="obj_pos">
-        <dia:point val="-42.8325,1.6208"/>
+        <dia:point val="-42.8325,2.6208"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.8825,0.7708;-25.95,5.95"/>
+        <dia:rectangle val="-42.8825,1.7708;-25.95,5.95"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-42.8325,1.6208"/>
-        <dia:point val="-34.0162,1.6208"/>
+        <dia:point val="-42.8325,2.6208"/>
+        <dia:point val="-34.0162,2.6208"/>
         <dia:point val="-34.0162,5.9"/>
         <dia:point val="-26,5.9"/>
       </dia:attribute>
@@ -4466,17 +4514,17 @@
     </dia:object>
     <dia:object type="UML - Realizes" version="1" id="O36">
       <dia:attribute name="obj_pos">
-        <dia:point val="-42.7822,1.6208"/>
+        <dia:point val="-42.7822,2.6208"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-42.8322,-1.55;-26.0003,2.4708"/>
+        <dia:rectangle val="-42.8322,-1.55;-26.0003,3.4708"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="-42.7822,1.6208"/>
-        <dia:point val="-34.0163,1.6208"/>
+        <dia:point val="-42.7822,2.6208"/>
+        <dia:point val="-34.0163,2.6208"/>
         <dia:point val="-34.0163,-1.5"/>
         <dia:point val="-26.0503,-1.5"/>
       </dia:attribute>
