@@ -1,12 +1,13 @@
 
 #include <iostream>
 #include <string>
-#include <stdexcept>
 
 #include "PlayersLayer.h"
 #include "state/Detective.h"
+#include "state/MrX.h"
 
 #include <SFML/Graphics.hpp>
+
 
 namespace render {
 
@@ -24,40 +25,46 @@ void PlayersLayer::init()
     // TODO: Load player textures.
 }
 
+static sf::Color toSfColor(const std::string& name)
+{
+    if (name == "blue")   return sf::Color::Blue;
+    if (name == "red")    return sf::Color::Red;
+    if (name == "green")  return sf::Color::Green;
+    if (name == "yellow") return sf::Color::Yellow;
+    return sf::Color::White;
+}
+
+
 void PlayersLayer::draw(sf::RenderTarget& target)
 {
     const auto& board = gameState.getBoard();
     sf::FloatRect bounds = boardLayer.getMapBounds();
+    const auto currentPlayer = gameState.getCurrentPlayer();
 
     // ========================================
     // AFFICHAGE DES DETECTIVES
     // ========================================
 
-    for (auto* player : gameState.getPlayers())
-    {
+    for (auto* player : gameState.getPlayers()) {
         if (player == nullptr)
             continue;
 
-        // Ne pas afficher Mister X
-        if (dynamic_cast<const state::Detective*>(player)
-            == nullptr)
+        auto* mrx = dynamic_cast<state::MrX*>(player);
+        if (mrx != nullptr) {
+            bool currentPlayerIsMrX = (player == currentPlayer);
+            if (currentPlayerIsMrX) {
+                drawPawn(target, mrx->getCurrentStationId(), sf::Color::White);
+            } else {
+                int last = mrx->getLastKnownStationId();
+                if (last != state::MrX::NEVER_SEEN) {
+                    drawPawn(target, last, sf::Color::White);
+                }
+            }
             continue;
+        }
 
-        int stationId = player->getCurrentStationId();
-
-        sf::Color color = sf::Color::White;
-        std::string playerColor = player->getColor();
-
-        if (playerColor == "blue")
-            color = sf::Color::Blue;
-        else if (playerColor == "red")
-            color = sf::Color::Red;
-        else if (playerColor == "green")
-            color = sf::Color::Green;
-        else if (playerColor == "yellow")
-            color = sf::Color::Yellow;
-
-        drawPawn(target, stationId, color);
+        // Détectives
+        drawPawn(target, player->getCurrentStationId(), toSfColor(player->getColor()));
     }
 }
 
