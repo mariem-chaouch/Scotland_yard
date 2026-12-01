@@ -25,6 +25,7 @@ namespace render {
             {
                 case 0:  return state::TaxiTicket;
                 case 1:  return state::TrainTicket;
+                case 3:  return state::BlackTicket;
                 default: return state::BusTicket;
             }
         }
@@ -132,6 +133,9 @@ namespace render {
                             auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
                             if (boardLayer)
                             {
+                                auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
+                                boardLayer->setBlackTicketEnabled(mrx && mrx->getNbOfTickets(state::BlackTicket) > 0);
+
                                 int selection = boardLayer->getTransportFromSelection(mouseWorld);
                                 if (selection != -1)
                                 {
