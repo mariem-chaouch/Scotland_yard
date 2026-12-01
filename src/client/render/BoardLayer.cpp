@@ -2,6 +2,8 @@
 #include <SFML/Graphics.hpp>
 #include <iostream>
 #include <algorithm>
+#include <cmath>        // std::sqrt, std::atan2
+#include <stdexcept>    // std::runtime_error, std::invalid_argument
 
 #define RADIUS 10.f
 
@@ -18,8 +20,13 @@ namespace render {
     sf::Font stationFont;
 
     BoardLayer::BoardLayer(const state::Board& board)
-        : board(board)
+    : board(board), selectedStationId(-1)
     {
+    }
+
+    int BoardLayer::getSelectedStationId() const
+    {
+        return selectedStationId;
     }
 
     void BoardLayer::init()
@@ -205,6 +212,7 @@ namespace render {
 
                 if (distance <= RADIUS)
                 {
+                    selectedStationId = id;
                     showSelectionAt({x, y});
                     return true;
                 }
@@ -216,6 +224,7 @@ namespace render {
         }
 
         hideSelection();
+        selectedStationId = -1;
         return false;
     }
 

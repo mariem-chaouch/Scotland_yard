@@ -7,22 +7,39 @@
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
+#include "engine/Rules.h"
 #include "state/Observer.h"
+#include "engine/Engine.h"
+#include "engine/MoveCommand.h"
+#include "engine/DoubleMoveCommand.h"
+#include "state/MrX.h"
 
 namespace render {
-    Scene::Scene(state::GameState& gameState):
-        gameState(gameState),
-    window(sf::VideoMode::getDesktopMode(),
-   "Scotland Yard",
-   sf::Style::Fullscreen) {
-        //window.setFramerateLimit(60);
-        auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
-        BoardLayer* boardLayerPtr = boardLayer.get();
+    namespace {
+        // getTransportFromSelection renvoie 0 = taxi, 1 = métro, 2 = bus
+        // (d'après le commentaire de BoardLayer.cpp). Ces valeurs ne suivent pas
+        // l'ordre de state::Ticket (Taxi = 0, Bus = 1, Train = 2) : il faut convertir.
+        state::Ticket ticketFromSelection(int selection)
+        {
+            switch (selection)
+            {
+                case 0:  return state::TaxiTicket;
+                case 1:  return state::TrainTicket;
+                default: return state::BusTicket;
+            }
+        }
+    }
+
+    Scene::Scene(engine::Engine& engine):
+    engine(engine),
+    gameState(engine.getState()),
+    window(sf::VideoMode::getDesktopMode(), "Scotland Yard", sf::Style::Fullscreen),
+    mode(MoveMode::NORMAL),
+    firstDestination(0),
+    firstTicket(state::TaxiTicket),
+    infoLayer(nullptr)
+    {
         layers.push_back(std::make_unique<MainMenuLayer>());
-        //layers.push_back(std::make_unique<GameOverLayer>());
-        /*layers.push_back(std::move(boardLayer));
-        layers.push_back(std::make_unique<PlayersLayer>(gameState, *boardLayerPtr));
-        layers.push_back(std::make_unique<InfoLayer>(gameState));*/
     }
 
     void Scene::initScene()
@@ -100,32 +117,30 @@ namespace render {
                     else
                     {
                         // We are in the game
-                        auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
-
-                        if (boardLayer)
+                        if (infoLayer->isDoubleMoveButtonClicked(mouseWorld))
                         {
-                            int transport = boardLayer->getTransportFromSelection(mouseWorld);
-
-                            if (transport != -1)
+                            if (mode == MoveMode::NORMAL)
                             {
-                                switch (transport)
-                                {
-                                    case 0:
-                                        std::cout << "Train selected!" << std::endl;
-                                        break;
-
-                                    case 1:
-                                        std::cout << "Bus selected!" << std::endl;
-                                        break;
-
-                                    case 2:
-                                        std::cout << "Taxi selected!" << std::endl;
-                                        break;
-                                }
+                                mode = MoveMode::DOUBLE_FIRST;
+                                infoLayer->setDoubleMoveMessage("Choose the 1st destination");
                             }
                             else
+                                cancelDoubleMove();
+                        }
+                        else
+                        {
+                            auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
+                            if (boardLayer)
                             {
-                                boardLayer->selectStationAt(mouseWorld);
+                                int selection = boardLayer->getTransportFromSelection(mouseWorld);
+                                if (selection != -1)
+                                {
+                                    // Un transport vient d'être choisi sur la roue de la station sélectionnée
+                                    onTicketChosen(boardLayer->getSelectedStationId(),
+                                                   ticketFromSelection(selection));
+                                }
+                                else
+                                    boardLayer->selectStationAt(mouseWorld);
                             }
                         }
                     }
@@ -141,44 +156,78 @@ namespace render {
         for (auto& layer : layers)
         {
             if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
-            {
                 gameState.removeObserver(observer);
-            }
         }
         layers.clear();
-        //Create BoardLayer
+
         auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
         BoardLayer* boardLayerPtr = boardLayer.get();
-        // Create InfoLayer
         auto infoLayer = std::make_unique<InfoLayer>(gameState);
-        // Create PlayersLayer
         auto playersLayer = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
 
-        // Keep pointers for observer registration
         auto* playersLayerPtr = playersLayer.get();
         auto* infoLayerPtr = infoLayer.get();
 
-        // Transfer ownership to Scene
         layers.push_back(std::move(boardLayer));
         layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
+        this->infoLayer = infoLayerPtr;     // le membre de Scene
+        mode = MoveMode::NORMAL;
+
         initScene();
-        // Register observers
         gameState.addObserver(playersLayerPtr);
         gameState.addObserver(infoLayerPtr);
 
-        // Initial update
         playersLayerPtr->update();
         infoLayerPtr->update();
-        /*
-        // Temporary Observer test
-        auto players = gameState.getPlayers();
+    }
 
-        if (players.size() > 1)
+    void Scene::cancelDoubleMove()
+    {
+        mode = MoveMode::NORMAL;
+        infoLayer->setDoubleMoveMessage("");
+    }
+
+    void Scene::onTicketChosen(int destination, state::Ticket ticket)
+    {
+        const int player = engine.getCurrentPlayerIndex();
+
+        switch (mode)
         {
-            players[1]->useTransportTicket(state::Ticket::TaxiTicket);
-            gameState.setCurrentPlayer(players[1]);
-        }*/
+            case MoveMode::NORMAL:
+                engine.addCommand(std::make_unique<engine::MoveCommand>(player, destination, ticket));
+                engine.update();       // le moteur ignore un coup illégal
+                break;
+
+            case MoveMode::DOUBLE_FIRST:
+                if (!engine::Rules::isLegalMove(gameState, player, destination, ticket))
+                {
+                    infoLayer->setDoubleMoveMessage("Illegal move, choose the 1st destination again");
+                    break;
+                }
+                firstDestination = destination;
+                firstTicket = ticket;
+                mode = MoveMode::DOUBLE_SECOND;
+                infoLayer->setDoubleMoveMessage("Choose the 2nd destination");
+                break;
+
+            case MoveMode::DOUBLE_SECOND:
+                if (engine::Rules::isLegalDoubleMove(gameState, player,
+                        firstDestination, firstTicket, destination, ticket))
+                {
+                    engine.addCommand(std::make_unique<engine::DoubleMoveCommand>(
+                        player, firstDestination, firstTicket, destination, ticket));
+                    engine.update();
+                    auto* mrx = dynamic_cast<state::MrX*>(gameState.getPlayers()[0]);
+                    std::cout << "MrX réel : " << mrx->getCurrentStationId()
+                              << " | dernière position connue : " << mrx->getLastKnownStationId()
+                              << " | station cliquée : " << destination << std::endl;
+                    cancelDoubleMove();
+                }
+                else
+                    infoLayer->setDoubleMoveMessage("Illegal double move, choose the 2nd destination again");
+                break;
+        }
     }
 }

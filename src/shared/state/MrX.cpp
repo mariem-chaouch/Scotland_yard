@@ -45,4 +45,8 @@ namespace state {
     void MrX::setLastKnownStationId(int id) {
         last_known_station_id = id;
     }
+
+    int MrX::getNbDoubleTickets() const {
+        return nb_double_tickets;
+    }
 }
