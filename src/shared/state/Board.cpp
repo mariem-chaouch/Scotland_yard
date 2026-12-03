@@ -161,16 +161,6 @@ const Station& Board::getStation (int stationId) const
     return transportMap[it->second];
 }
 
-Station& Board::getStation (int stationId)
-{
-    auto it = stationVertices.find(stationId);
-
-    if (it == stationVertices.end())
-    {
-        throw std::invalid_argument("Station does not exist");
-    }
-    return transportMap[it->second];
-}
 std::vector<Transport> Board::getTransportsBetween(int station1Id, int station2Id) const {
     std::vector<Transport> result;
     auto it1 = stationVertices.find(station1Id);
