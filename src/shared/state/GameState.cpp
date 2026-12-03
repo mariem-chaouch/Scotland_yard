@@ -22,7 +22,7 @@ state::GameState::GameState() {
     players[3]->setCurrentStationId(3); // Vert
     players[4]->setCurrentStationId(4); // Jaune
 
-    current_player = players.back();
+    current_player = players.front();   // Mister X commence
     turn = 0;
 }
 

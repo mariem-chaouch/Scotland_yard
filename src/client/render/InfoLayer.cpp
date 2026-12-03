@@ -74,7 +74,7 @@ namespace render {
         for (int i = 0; i < 4; ++i)
         {
             int nbTicket = currentplayer->getNbOfTickets(static_cast<state::Ticket>(i));
-            if (nbTicket != -1) {
+            if (nbTicket != -1 && !(dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket)) {
                 //Ticket counters
                 sprites.emplace_back(*textures[5+i]);
                 texts.emplace_back(std::to_string(nbTicket), font, 22);
@@ -107,26 +107,16 @@ namespace render {
         const float spriteSize = 45.f;
         const float spriteSpacing = 15.f;
 
-        /*std::vector<std::pair<int, state::Ticket>> history;
-        for (auto * player: gameState.getPlayers())
+        // Carnet de Mister X : son vrai historique
+        std::vector<std::pair<int, state::Ticket>> history;
+        for (auto* player : gameState.getPlayers())
         {
             if (auto* mrX = dynamic_cast<state::MrX*>(player))
             {
                 history = mrX->getHistory();
                 break;
             }
-        }*/
-        // Temporary history for rendering tests
-        static const std::vector<std::pair<int, state::Ticket>> history = {
-            {15, state::Ticket::TaxiTicket},
-            {23, state::Ticket::BusTicket},
-            {45, state::Ticket::TrainTicket},
-            {67, state::Ticket::BlackTicket},
-            {89, state::Ticket::TaxiTicket},
-            {102, state::Ticket::BusTicket},
-            {120, state::Ticket::BlackTicket},
-            {145, state::Ticket::TrainTicket}
-        };
+        }
         for (int i = 0; i < 24; ++i)
         {
             std::size_t textureIndex = 0;
@@ -311,7 +301,7 @@ namespace render {
                     static_cast<state::Ticket>(i)
                 );
 
-                if (nbTicket == -1)
+                if (nbTicket == -1 || (dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket))
                     continue;
 
                 // Get ticket texture size
@@ -450,7 +440,7 @@ namespace render {
                     static_cast<state::Ticket>(i)
                 );
 
-                if (nbTicket != -1)
+                if (nbTicket != -1 && !(dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket))
                 {
                     sprites.emplace_back(*textures[5 + i]);
 
