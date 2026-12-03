@@ -287,9 +287,9 @@ BOOST_AUTO_TEST_CASE(TestDoubleMoveNotEnoughBlackTickets)
   GameState& game = engine.getState();
   MrX* mrx = dynamic_cast<MrX*>(game.getPlayers()[0]);
   BOOST_REQUIRE(mrx != nullptr);
-  for (int i = 0; i < 20 && mrx->getNbBlackTickets() >= 2; i++)
+  for (int i = 0; i < 20 && mrx->getNbOfTickets(BlackTicket) >= 2; i++)
     mrx->useTransportTicket(BlackTicket);
-  BOOST_REQUIRE(mrx->getNbBlackTickets() < 2);
+  BOOST_REQUIRE(mrx->getNbOfTickets(BlackTicket) < 2);
   BOOST_CHECK(!Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, BlackTicket));
 }
 

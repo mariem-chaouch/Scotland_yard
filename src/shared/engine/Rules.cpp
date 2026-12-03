@@ -156,7 +156,7 @@ bool Rules::isLegalDoubleMove(state::GameState& game, int playerId,
 
     bool mrXUsesTwoBlackTickets = (firstTicket == state::BlackTicket &&
                                    secondTicket == state::BlackTicket);
-    if (mrXUsesTwoBlackTickets && mrx->getNbBlackTickets() < NB_BLACK_FOR_DOUBLE_BLACK)
+    if (mrXUsesTwoBlackTickets && mrx->getNbOfTickets(state::BlackTicket) < NB_BLACK_FOR_DOUBLE_BLACK)
         return false;
 
     if (!isLegalMove(game, playerId, firstDestination, firstTicket))

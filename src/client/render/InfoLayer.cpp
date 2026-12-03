@@ -1,6 +1,7 @@
 #include "InfoLayer.h"
-
 #include <string>
+
+#include <iostream>
 #include <SFML/Graphics.hpp>
 
 #include "state/MrX.h"
@@ -13,27 +14,43 @@ namespace render {
 
     void InfoLayer::init()
     {
-        // Load emptyMove texture
+        // Load moves textures
         textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/emptyMove.png"))
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_none.png"))
             throw std::runtime_error("Failed to load emptyMove.png");
 
-        // Load ticket textures
         textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/taxiMove.png"))
-            throw std::runtime_error("Failed to load taxiMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/busMove.png"))
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_taxi.png"))
             throw std::runtime_error("Failed to load busMove.png");
 
         textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/trainMove.png"))
-            throw std::runtime_error("Failed to load trainMove.png");
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_bus.png"))
+            throw std::runtime_error("Failed to load busMove.png");
 
         textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/blackMove.png"))
-            throw std::runtime_error("Failed to load blackMove.png");
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_train.png"))
+            throw std::runtime_error("Failed to load busMove.png");
+
+        textures.push_back(std::make_unique<sf::Texture>());
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_black.png"))
+            throw std::runtime_error("Failed to load busMove.png");
+
+        // Load ticket textures
+        textures.push_back(std::make_unique<sf::Texture>());
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_taxi.png"))
+            throw std::runtime_error("Failed to load busMove.png");
+
+        textures.push_back(std::make_unique<sf::Texture>());
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_bus.png"))
+            throw std::runtime_error("Failed to load busMove.png");
+
+        textures.push_back(std::make_unique<sf::Texture>());
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_train.png"))
+            throw std::runtime_error("Failed to load busMove.png");
+
+        textures.push_back(std::make_unique<sf::Texture>());
+        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_black.png"))
+            throw std::runtime_error("Failed to load busMove.png");
 
         // Create 24 emptyMove sprites
         for (int i = 0; i < 24; ++i)
@@ -41,17 +58,12 @@ namespace render {
             sprites.emplace_back(*textures[0]);
         }
 
-        //Ticket counters
-        sprites.emplace_back(*textures[1]);
-        sprites.emplace_back(*textures[2]);
-        sprites.emplace_back(*textures[3]);
-        sprites.emplace_back(*textures[4]);
-
         if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
             throw std::runtime_error("Failed to load font");
-
+        // Ticket counters : les 4 images ticket_... et leurs textes (mis à jour dans draw)
         for (int i = 0; i < 4; ++i)
         {
+            sprites.emplace_back(*textures[5 + i]);
             texts.emplace_back("0", font, 22);
             texts.back().setFillColor(sf::Color::White);
         }
@@ -80,7 +92,7 @@ namespace render {
         const float spriteSize = 45.f;
         const float spriteSpacing = 15.f;
 
-        // ===== Carnet de Mister X : son vrai historique =====
+        // Carnet de Mister X : son vrai historique
         std::vector<std::pair<int, state::Ticket>> history;
         for (auto* player : gameState.getPlayers())
         {
@@ -90,7 +102,6 @@ namespace render {
                 break;
             }
         }
-
         for (int i = 0; i < 24; ++i)
         {
             std::size_t textureIndex = 0;
@@ -127,7 +138,7 @@ namespace render {
 
             sprites[i].setScale(scale, scale);
 
-            sprites[i].setPosition( windowSize.x /2 + (i - 12) * (spriteSize + spriteSpacing),
+            sprites[i].setPosition( windowSize.x + (i - 24) * (spriteSize + spriteSpacing),
                 windowSize.y - panelHeight +
                     (panelHeight - textureSize.y * scale) / 2.f
             );
@@ -135,30 +146,28 @@ namespace render {
             target.draw(sprites[i]);
         }
 
-        // ===== Compteurs : tickets du joueur dont c'est le tour =====
-        const state::Ticket tickets[4] = {
-            state::TaxiTicket, state::BusTicket, state::TrainTicket, state::BlackTicket
-        };
-        state::Player* current = gameState.getCurrentPlayer();
-        bool currentIsMrX = (dynamic_cast<state::MrX*>(current) != nullptr);
-
-        for (std::size_t i = 0; i < 4; ++i)
-        {
-            if (current == nullptr)
-                texts[i].setString("0");
-            else if (currentIsMrX && tickets[i] != state::BlackTicket)
-                texts[i].setString(L"\u221E");                                   // ∞ : illimité
-            else
-                texts[i].setString(std::to_string(current->getNbOfTickets(tickets[i])));
-        }
-
         const float startX = 30.f;
         const float startY = 30.f;
         const float spacing = 55.f;
 
-        for (std::size_t i = 0; i < 4; ++i)
+
+        // Compteurs : tickets du joueur dont c'est le tour
+        state::Player* current = gameState.getCurrentPlayer();
+        bool currentIsMrX = (dynamic_cast<state::MrX*>(current) != nullptr);
+        for (std::size_t i = 0; i < texts.size(); ++i)
         {
-            const sf::Vector2u textureSize = textures[i + 1]->getSize();
+            state::Ticket ticket = static_cast<state::Ticket>(i);    // 0 taxi, 1 bus, 2 métro, 3 Black
+            if (current == nullptr)
+                texts[i].setString("0");
+            else if (currentIsMrX && ticket != state::BlackTicket)
+                texts[i].setString(L"\u221E");                        // ∞ : illimité pour Mr X
+            else
+                texts[i].setString(std::to_string(current->getNbOfTickets(ticket)));
+        }
+
+        for (std::size_t i = 0; i < texts.size(); ++i)
+        {
+            const sf::Vector2u textureSize = textures[5 + i]->getSize();
 
             const float scale = spriteSize / std::max(textureSize.x, textureSize.y);
 
@@ -175,6 +184,10 @@ namespace render {
             target.draw(sprites[24 + i]);
             target.draw(texts[i]);
         }
+    }
+    void InfoLayer::update()
+    {
+        std::cout << "InfoLayer notified" << std::endl;
     }
 
     /*void InfoLayer::hideSelection()
