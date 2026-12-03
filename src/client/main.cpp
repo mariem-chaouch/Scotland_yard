@@ -36,45 +36,12 @@ static string playerName(int i) {
 }
 // Mode "render" : la fenêtre graphique (travail d'Adam)
 // Mode "render" : tour 0 avec le moteur, puis affichage
-// Affiche les coups permis au joueur dont c'est le tour
-static void printLegalMoves(engine::Engine& engine) {
-    int player = engine.getCurrentPlayerIndex();
-    cout << "Au tour de " << playerName(player) << " - coups possibles :";
-    for (auto& move : engine::Rules::getLegalMoves(engine.getState(), player))
-        cout << " " << move.first << "(" << ticketName(move.second) << ")";
-    cout << endl;
-}
-// Tant que le joueur courant est bloqué, il passe automatiquement.
-// Renvoie un message décrivant ce qui s'est passé (vide si personne n'a passé).
-static string autoPass(engine::Engine& engine) {
-    string message;
-    while (!engine::Rules::isGameOver(engine.getState())) {
-        int player = engine.getCurrentPlayerIndex();
-        if (!engine::Rules::getLegalMoves(engine.getState(), player).empty())
-            break;                                        // il peut jouer : on s'arrête
-
-        unsigned int before = engine.getRecord().size();
-        engine.addCommand(make_unique<engine::PassCommand>(player));
-        engine.update();
-        if (engine.getRecord().size() == before)
-            break;                                        // sécurité : pass refusé
-
-        string line = playerName(player) + " cannot move and passes.";
-        cout << line << endl;
-        message += line + "\n";
-    }
-    if (engine::Rules::isGameOver(engine.getState()))
-        message += "Game over!";
-    return message;
-}
-// Mode "render" : tour 0 avec le moteur, puis on joue en cliquant
 static void runRender(unsigned int seed) {
     cout << "Seed utilisé : " << seed << endl;
 
     engine::Engine engine;
     engine.init();
 
-    // Tour 0 : tirage des cartes Départ et placement de chaque joueur
     int nbPlayers = (int) engine.getState().getPlayers().size();
     vector<int> starts = engine::Rules::drawStartStations(nbPlayers, seed);
     for (int i = 0; i < nbPlayers; i++) {
@@ -82,32 +49,7 @@ static void runRender(unsigned int seed) {
         engine.update();
         cout << playerName(i) << " commence en " << starts[i] << endl;
     }
-    printLegalMoves(engine);                  // coups possibles du premier joueur (Mister X)
-
-    Scene scene(engine.getState());           // l'affichage lit l'état du moteur
-
-    // Quand le joueur choisit un coup dans la fenêtre : on l'envoie au moteur.
-    // Renvoie true si le coup est accepté (la Scene affiche alors l'écran « Joueur suivant »)
-    scene.onMove = [&engine, &scene](int station, Ticket ticket) -> bool {
-        int player = engine.getCurrentPlayerIndex();
-        unsigned int before = engine.getRecord().size();
-
-        engine.addCommand(make_unique<engine::MoveCommand>(player, station, ticket));
-        engine.update();                      // exécute le coup, puis nextPlayer()
-
-        bool accepted = (engine.getRecord().size() > before);
-        if (accepted) {
-            cout << playerName(player) << " → " << station << " (" << ticketName(ticket) << ")" << endl;
-            scene.statusMessage = autoPass(engine);   // les joueurs bloqués passent tout seuls
-        } else {
-            cout << "Coup refusé : " << playerName(player) << " ne peut pas aller en "
-                 << station << " en " << ticketName(ticket) << endl;
-        }
-
-        printLegalMoves(engine);              // coups possibles du joueur suivant
-        return accepted;
-    };
-
+    Scene scene(engine);
     scene.runScene();
 }
 // Mode "board" : l'ancien test du plateau

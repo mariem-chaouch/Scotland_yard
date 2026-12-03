@@ -1,4 +1,3 @@
-#include <functional>
 #include "Scene.h"
 
 #include <iostream>
@@ -9,43 +8,76 @@
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
-#include "state/MrX.h"
+#include "engine/Rules.h"
 #include "state/Observer.h"
+#include "engine/Engine.h"
+#include "engine/MoveCommand.h"
+#include "engine/DoubleMoveCommand.h"
+#include "engine/PassCommand.h"
+#include "state/MrX.h"
 
 namespace render {
+    namespace {
+        // getTransportFromSelection renvoie 0 = taxi, 1 = métro, 2 = bus, 3 = black
+        state::Ticket ticketFromSelection(int selection)
+        {
+            switch (selection)
+            {
+                case 0:  return state::TaxiTicket;
+                case 1:  return state::TrainTicket;
+                case 3:  return state::BlackTicket;
+                default: return state::BusTicket;
+            }
+        }
 
-    // Police et bouton de l'écran « Joueur suivant »
-    static sf::Font sceneFont;
-    static bool sceneFontLoaded = false;
+        // Police et bouton de l'écran « Next player »
+        sf::Font sceneFont;
+        bool sceneFontLoaded = false;
 
-    // Position du bouton : centré, sous le milieu de l'écran
-    static sf::FloatRect nextButtonBounds(const sf::Vector2u& size)
-    {
-        const float width = 360.f;
-        const float height = 80.f;
-        return sf::FloatRect((size.x - width) / 2.f, size.y / 2.f + 40.f, width, height);
+        sf::FloatRect nextButtonBounds(const sf::Vector2u& size)
+        {
+            const float width = 360.f;
+            const float height = 80.f;
+            return sf::FloatRect((size.x - width) / 2.f, size.y / 2.f + 40.f, width, height);
+        }
+
+        // Texte centré sur une position
+        sf::Text centeredText(const std::string& utf8, unsigned int size, float x, float y)
+        {
+            sf::Text text(sf::String::fromUtf8(utf8.begin(), utf8.end()), sceneFont, size);
+            text.setFillColor(sf::Color::White);
+            sf::FloatRect b = text.getLocalBounds();
+            text.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
+            text.setPosition(x, y);
+            return text;
+        }
+
+        // Nom d'un joueur pour les messages
+        std::string playerLabel(state::Player* player)
+        {
+            if (player == nullptr) return "";
+            if (dynamic_cast<state::MrX*>(player) != nullptr) return "Mister X";
+            std::string color = player->getColor();
+            if (color == "blue")   return "Blue detective";
+            if (color == "red")    return "Red detective";
+            if (color == "green")  return "Green detective";
+            if (color == "yellow") return "Yellow detective";
+            return color + " detective";
+        }
     }
 
-    // Texte UTF-8 (pour les accents) centré sur une position
-    static sf::Text centeredText(const std::string& utf8, unsigned int size, float x, float y)
+    Scene::Scene(engine::Engine& engine):
+    engine(engine),
+    gameState(engine.getState()),
+    window(sf::VideoMode::getDesktopMode(), "Scotland Yard", sf::Style::Fullscreen),
+    mode(MoveMode::NORMAL),
+    firstDestination(0),
+    firstTicket(state::TaxiTicket),
+    infoLayer(nullptr)
     {
-        sf::Text text(sf::String::fromUtf8(utf8.begin(), utf8.end()), sceneFont, size);
-        text.setFillColor(sf::Color::White);
-        sf::FloatRect b = text.getLocalBounds();
-        text.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
-        text.setPosition(x, y);
-        return text;
-    }
-
-    Scene::Scene(state::GameState& gameState):
-        gameState(gameState),
-    window(sf::VideoMode::getDesktopMode(),
-   "Scotland Yard",
-   sf::Style::Fullscreen) {
-        //window.setFramerateLimit(60);
         waitingNextPlayer = false;
+        statusMessage = "";
         layers.push_back(std::make_unique<MainMenuLayer>());
-        //layers.push_back(std::make_unique<GameOverLayer>());
     }
 
     void Scene::initScene()
@@ -67,66 +99,6 @@ namespace render {
             drawNextPlayerScreen();          // écran de transition par-dessus le jeu
 
         window.display();
-    }
-
-    // Nom lisible du joueur dont c'est maintenant le tour
-    std::string Scene::nextPlayerName() const
-    {
-        state::Player* player = gameState.getCurrentPlayer();
-        if (player == nullptr)
-            return "";
-        if (dynamic_cast<state::MrX*>(player) != nullptr)
-            return "Mister X";
-
-        std::string color = player->getColor();
-        if (color == "blue")   return "Blue detective";
-        if (color == "red")    return "Red detective";
-        if (color == "green")  return "Green detective";
-        if (color == "yellow") return "Yellow detective";
-        return color + " detective";
-    }
-
-    // Écran « Tour terminé » : cache le jeu et affiche le bouton « Joueur suivant »
-    void Scene::drawNextPlayerScreen()
-    {
-        if (!sceneFontLoaded) {
-            if (!sceneFont.loadFromFile(RESOURCE_DIR "/arial.ttf"))
-                throw std::runtime_error("Failed to load arial.ttf");
-            sceneFontLoaded = true;
-        }
-
-        const sf::Vector2u size = window.getSize();
-        const float centerX = size.x / 2.f;
-        const float centerY = size.y / 2.f;
-
-        // Fond presque opaque : le joueur suivant ne voit pas ce que le précédent a fait
-        sf::RectangleShape overlay(sf::Vector2f(size.x, size.y));
-        overlay.setFillColor(sf::Color(5, 16, 29, 235));
-        window.draw(overlay);
-        if (!statusMessage.empty())
-            window.draw(centeredText(statusMessage, 24, centerX, centerY - 170.f));
-        window.draw(centeredText("End of turn", 48, centerX, centerY - 90.f));
-        window.draw(centeredText(nextPlayerName() + "'s turn", 32, centerX, centerY - 20.f));
-
-        // Bouton
-        sf::FloatRect bounds = nextButtonBounds(size);
-        sf::RectangleShape button(sf::Vector2f(bounds.width, bounds.height));
-        button.setPosition(bounds.left, bounds.top);
-        button.setFillColor(sf::Color(180, 30, 30));
-        button.setOutlineThickness(3.f);
-        button.setOutlineColor(sf::Color::White);
-        window.draw(button);
-
-        window.draw(centeredText("Next player", 30,
-                                 bounds.left + bounds.width / 2.f,
-                                 bounds.top + bounds.height / 2.f));
-
-        window.draw(centeredText("(or press Enter)", 18, centerX, bounds.top + bounds.height + 30.f));
-    }
-
-    bool Scene::isNextButtonClicked(sf::Vector2f position) const
-    {
-        return nextButtonBounds(window.getSize()).contains(position);
     }
 
     void Scene::runScene()
@@ -151,7 +123,7 @@ namespace render {
                     window.setView(sf::View(visibleArea));
                 }
 
-                // Écran de transition : la touche Entrée passe au joueur suivant
+                // Écran « Next player » : la touche Entrée passe au joueur suivant
                 if (waitingNextPlayer && event.type == sf::Event::KeyPressed
                     && event.key.code == sf::Keyboard::Enter)
                 {
@@ -169,7 +141,7 @@ namespace render {
                     sf::Vector2f mouseWorld =
                         window.mapPixelToCoords(pixelPosition);
 
-                    // Écran de transition : seul le bouton « Joueur suivant » réagit
+                    // Écran « Next player » : seul le bouton réagit
                     if (waitingNextPlayer)
                     {
                         if (isNextButtonClicked(mouseWorld))
@@ -177,7 +149,7 @@ namespace render {
                         continue;
                     }
 
-                    // Menu principal ?
+                    // Check if we are in the main menu
                     auto* menuLayer = dynamic_cast<MainMenuLayer*>(layers[0].get());
 
                     if (menuLayer)
@@ -189,35 +161,34 @@ namespace render {
                     }
                     else
                     {
-                        // En jeu
-                        auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
-
-                        if (boardLayer)
+                        // We are in the game
+                        if (infoLayer->isDoubleMoveButtonClicked(mouseWorld))
                         {
-                            int transport = boardLayer->getTransportFromSelection(mouseWorld);
-
-                            if (transport != -1)
+                            if (mode == MoveMode::NORMAL)
                             {
-                                // 2e clic : le joueur a choisi son transport dans la roue
-                                state::Ticket ticket;
-                                switch (transport)
-                                {
-                                    case 0:  ticket = state::TaxiTicket;  break;
-                                    case 1:  ticket = state::TrainTicket; break;
-                                    default: ticket = state::BusTicket;   break;
-                                }
-
-                                int station = boardLayer->getSelectedStation();
-
-                                // Le client envoie la MoveCommand au moteur ;
-                                // si le coup est accepté, on affiche l'écran « Joueur suivant »
-                                if (onMove && station > 0 && onMove(station, ticket))
-                                    waitingNextPlayer = true;
+                                mode = MoveMode::DOUBLE_FIRST;
+                                infoLayer->setDoubleMoveMessage("Choose the 1st destination");
                             }
                             else
+                                cancelDoubleMove();
+                        }
+                        else
+                        {
+                            auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
+                            if (boardLayer)
                             {
-                                // 1er clic : choix de la station (affiche la roue des transports)
-                                boardLayer->selectStationAt(mouseWorld);
+                                auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
+                                boardLayer->setBlackTicketEnabled(mrx && mrx->getNbOfTickets(state::BlackTicket) > 0);
+
+                                int selection = boardLayer->getTransportFromSelection(mouseWorld);
+                                if (selection != -1)
+                                {
+                                    // Un transport vient d'être choisi sur la roue de la station sélectionnée
+                                    onTicketChosen(boardLayer->getSelectedStationId(),
+                                                   ticketFromSelection(selection));
+                                }
+                                else
+                                    boardLayer->selectStationAt(mouseWorld);
                             }
                         }
                     }
@@ -233,35 +204,169 @@ namespace render {
         for (auto& layer : layers)
         {
             if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
-            {
                 gameState.removeObserver(observer);
-            }
         }
         layers.clear();
-        //Create BoardLayer
+
         auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
         BoardLayer* boardLayerPtr = boardLayer.get();
-        // Create InfoLayer
         auto infoLayer = std::make_unique<InfoLayer>(gameState);
-        // Create PlayersLayer
         auto playersLayer = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
 
-        // Keep pointers for observer registration
         auto* playersLayerPtr = playersLayer.get();
         auto* infoLayerPtr = infoLayer.get();
 
-        // Transfer ownership to Scene
         layers.push_back(std::move(boardLayer));
         layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
+        this->infoLayer = infoLayerPtr;     // le membre de Scene
+        mode = MoveMode::NORMAL;
+        waitingNextPlayer = false;
+
         initScene();
-        // Register observers
         gameState.addObserver(playersLayerPtr);
         gameState.addObserver(infoLayerPtr);
 
-        // Initial update
         playersLayerPtr->update();
         infoLayerPtr->update();
+    }
+
+    void Scene::cancelDoubleMove()
+    {
+        mode = MoveMode::NORMAL;
+        infoLayer->setDoubleMoveMessage("");
+    }
+
+    void Scene::onTicketChosen(int destination, state::Ticket ticket)
+    {
+        const int player = engine.getCurrentPlayerIndex();
+        const unsigned int before = engine.getRecord().size();
+
+        switch (mode)
+        {
+            case MoveMode::NORMAL:
+                engine.addCommand(std::make_unique<engine::MoveCommand>(player, destination, ticket));
+                engine.update();       // le moteur ignore un coup illégal
+                if (engine.getRecord().size() > before)
+                {
+                    std::cout << playerLabel(gameState.getPlayers()[player])
+                              << " -> " << destination << std::endl;
+                    afterMoveAccepted();
+                }
+                else
+                    std::cout << "Move refused: " << destination << std::endl;
+                break;
+
+            case MoveMode::DOUBLE_FIRST:
+                if (!engine::Rules::isLegalMove(gameState, player, destination, ticket))
+                {
+                    infoLayer->setDoubleMoveMessage("Illegal move, choose the 1st destination again");
+                    break;
+                }
+                firstDestination = destination;
+                firstTicket = ticket;
+                mode = MoveMode::DOUBLE_SECOND;
+                infoLayer->setDoubleMoveMessage("Choose the 2nd destination");
+                break;
+
+            case MoveMode::DOUBLE_SECOND:
+                if (engine::Rules::isLegalDoubleMove(gameState, player,
+                        firstDestination, firstTicket, destination, ticket))
+                {
+                    engine.addCommand(std::make_unique<engine::DoubleMoveCommand>(
+                        player, firstDestination, firstTicket, destination, ticket));
+                    engine.update();
+                    cancelDoubleMove();
+                    if (engine.getRecord().size() > before)
+                    {
+                        std::cout << "Mister X double move -> " << firstDestination
+                                  << " -> " << destination << std::endl;
+                        afterMoveAccepted();
+                    }
+                }
+                else
+                    infoLayer->setDoubleMoveMessage("Illegal double move, choose the 2nd destination again");
+                break;
+        }
+    }
+
+    // Après un coup accepté : les joueurs bloqués passent, puis écran « Next player »
+    void Scene::afterMoveAccepted()
+    {
+        statusMessage = autoPass();
+        waitingNextPlayer = true;
+    }
+
+    // Tant que le joueur courant est bloqué, il passe automatiquement
+    std::string Scene::autoPass()
+    {
+        std::string message;
+        while (!engine::Rules::isGameOver(gameState))
+        {
+            int player = engine.getCurrentPlayerIndex();
+            if (!engine::Rules::getLegalMoves(gameState, player).empty())
+                break;                                    // il peut jouer
+
+            unsigned int before = engine.getRecord().size();
+            engine.addCommand(std::make_unique<engine::PassCommand>(player));
+            engine.update();
+            if (engine.getRecord().size() == before)
+                break;                                    // sécurité : pass refusé
+
+            std::string line = playerLabel(gameState.getPlayers()[player]) + " cannot move and passes.";
+            std::cout << line << std::endl;
+            message += line + "\n";
+        }
+        if (engine::Rules::isGameOver(gameState))
+            message += "Game over!";
+        return message;
+    }
+
+    std::string Scene::nextPlayerName() const
+    {
+        return playerLabel(gameState.getCurrentPlayer());
+    }
+
+    // Écran « End of turn » : cache le jeu et affiche le bouton « Next player »
+    void Scene::drawNextPlayerScreen()
+    {
+        if (!sceneFontLoaded) {
+            if (!sceneFont.loadFromFile(RESOURCE_DIR "/arial.ttf"))
+                throw std::runtime_error("Failed to load arial.ttf");
+            sceneFontLoaded = true;
+        }
+
+        const sf::Vector2u size = window.getSize();
+        const float centerX = size.x / 2.f;
+        const float centerY = size.y / 2.f;
+
+        sf::RectangleShape overlay(sf::Vector2f(size.x, size.y));
+        overlay.setFillColor(sf::Color(5, 16, 29, 235));
+        window.draw(overlay);
+
+        if (!statusMessage.empty())
+            window.draw(centeredText(statusMessage, 24, centerX, centerY - 170.f));
+
+        window.draw(centeredText("End of turn", 48, centerX, centerY - 90.f));
+        window.draw(centeredText(nextPlayerName() + "'s turn", 32, centerX, centerY - 20.f));
+
+        sf::FloatRect bounds = nextButtonBounds(size);
+        sf::RectangleShape button(sf::Vector2f(bounds.width, bounds.height));
+        button.setPosition(bounds.left, bounds.top);
+        button.setFillColor(sf::Color(180, 30, 30));
+        button.setOutlineThickness(3.f);
+        button.setOutlineColor(sf::Color::White);
+        window.draw(button);
+
+        window.draw(centeredText("Next player", 30,
+                                 bounds.left + bounds.width / 2.f,
+                                 bounds.top + bounds.height / 2.f));
+        window.draw(centeredText("(or press Enter)", 18, centerX, bounds.top + bounds.height + 30.f));
+    }
+
+    bool Scene::isNextButtonClicked(sf::Vector2f position) const
+    {
+        return nextButtonBounds(window.getSize()).contains(position);
     }
 }

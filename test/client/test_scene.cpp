@@ -7,6 +7,7 @@
 #include "../../src/client/render/MainMenuLayer.h"
 
 #include "../../src/shared/state/GameState.h"
+#include "../../src/shared/engine/Engine.h"
 #include "../../src/shared/state/Observer.h"
 
 using namespace render;
@@ -27,8 +28,9 @@ static void unregisterObservers(Scene& scene)
 
 BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     BOOST_CHECK(scene.window.isOpen());
 
@@ -42,16 +44,18 @@ BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 
 BOOST_AUTO_TEST_CASE(TestSceneInitialization)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     BOOST_CHECK_NO_THROW(scene.initScene());
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.initScene());
 
@@ -60,8 +64,9 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 
 BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     scene.window.close();
 
@@ -72,8 +77,9 @@ BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 
 BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -99,8 +105,9 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 
 BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -114,7 +121,8 @@ BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 
 BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
 {
-    GameState gameState;
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
 
     int stationId = 1;
 
@@ -124,7 +132,7 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
             player->setCurrentStationId(stationId++);
     }
 
-    Scene scene(gameState);
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -135,13 +143,14 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
 
 BOOST_AUTO_TEST_CASE(TestSceneObserverNotification)
 {
-    GameState gameState;
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
 
     const auto players = gameState.getPlayers();
 
     BOOST_REQUIRE_GE(players.size(), 2);
 
-    Scene scene(gameState);
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
