@@ -160,7 +160,7 @@ namespace render {
 
         // Transfer ownership to Scene
         layers.push_back(std::move(boardLayer));
-        layers.push_back(std::move(playersLayer));
+        //layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
         initScene();
@@ -171,6 +171,14 @@ namespace render {
         // Initial update
         playersLayerPtr->update();
         infoLayerPtr->update();
+        /*
+        // Temporary Observer test
+        auto players = gameState.getPlayers();
 
+        if (players.size() > 1)
+        {
+            players[1]->useTransportTicket(state::Ticket::TaxiTicket);
+            gameState.setCurrentPlayer(players[1]);
+        }*/
     }
 }

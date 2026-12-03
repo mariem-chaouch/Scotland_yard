@@ -43,10 +43,14 @@ std::vector<Point> readStationPositions(const std::string& path)
 
 } // namespace
 
-Board::Board ( )
+Board::Board()
 {
-    const std::vector<Point> positions = readStationPositions(std::string(RESOURCE_DIR) + "/pos.txt");
+    const std::vector<Point> positions =
+        readStationPositions(std::string(RESOURCE_DIR) + "/pos.txt");
+
     int id = 1;
+
+    // 1. Create stations first
     for (const Point& position : positions) {
         addStation(Station(id, position));
         ++id;
@@ -54,7 +58,6 @@ Board::Board ( )
 
     int station_nbr, connection_nbr, station1, station2;
     std::string mean;
-    Transport transport;
 
     std::ifstream graph_file(std::string(RESOURCE_DIR) + "/graph.txt");
 
@@ -62,12 +65,12 @@ Board::Board ( )
         throw std::runtime_error("Cannot open ../resources/graph.txt");
     }
 
-    graph_file >> station_nbr;
-    graph_file >> connection_nbr;
+    graph_file >> station_nbr >> connection_nbr;
+
     for (int i = 0; i < connection_nbr; i++) {
-        graph_file >> station1;
-        graph_file >> station2;
-        graph_file >> mean;
+        graph_file >> station1 >> station2 >> mean;
+
+        Transport transport;
 
         if (mean == "Taxi") {
             transport = Taxi;
@@ -75,40 +78,23 @@ Board::Board ( )
             transport = Bus;
         } else if (mean == "Train") {
             transport = Train;
-        }else if (mean == "Boat") {
+        } else if (mean == "Boat") {
             transport = Boat;
         } else {
             std::cerr << "Unknown transport: " << mean << std::endl;
             continue;
         }
 
+        // 2. Update the transport masks of both stations
+        getStation(station1).addTransport(transport);
+        getStation(station2).addTransport(transport);
+
+        // 3. Add the connection
         addConnection(station1, station2, Connection(transport));
     }
-
-    graph_file.close();
 }
+
 Board::~Board () = default;
-
-std::vector<int> Board::getNeighbors (int stationId) const
-{
-    auto it = stationVertices.find(stationId);
-
-    if (it == stationVertices.end()) {
-        throw std::out_of_range("Station does not exist");
-    }
-
-    Vertex vertex = it->second;
-
-    std::vector<int> neighbors;
-
-    auto range = boost::adjacent_vertices(vertex, transportMap);
-
-    for (auto iter = range.first; iter != range.second; ++iter) {
-        neighbors.push_back(transportMap[*iter].getId());
-    }
-
-    return neighbors;
-}
 
 void Board::addStation (Station station)
 {
@@ -121,6 +107,28 @@ void Board::addStation (Station station)
     Vertex vertex = boost::add_vertex(station, transportMap);
 
     stationVertices[id] = vertex;
+}
+
+Station& Board::getStation (int stationId)
+{
+    auto it = stationVertices.find(stationId);
+
+    if (it == stationVertices.end())
+    {
+        throw std::invalid_argument("Station does not exist");
+    }
+    return transportMap[it->second];
+}
+
+const Station& Board::getStation (int stationId) const
+{
+    auto it = stationVertices.find(stationId);
+
+    if (it == stationVertices.end())
+    {
+        throw std::invalid_argument("Station does not exist");
+    }
+    return transportMap[it->second];
 }
 
 void Board::addConnection (int station1Id, int station2Id, Connection connection)
@@ -150,27 +158,27 @@ bool Board::areConnected (int station1Id, int station2Id) const
     return result.second;
 }
 
-const Station& Board::getStation (int stationId) const
+std::vector<int> Board::getNeighbors (int stationId) const
 {
     auto it = stationVertices.find(stationId);
 
-    if (it == stationVertices.end())
-    {
-        throw std::invalid_argument("Station does not exist");
+    if (it == stationVertices.end()) {
+        throw std::out_of_range("Station does not exist");
     }
-    return transportMap[it->second];
+
+    Vertex vertex = it->second;
+
+    std::vector<int> neighbors;
+
+    auto range = boost::adjacent_vertices(vertex, transportMap);
+
+    for (auto iter = range.first; iter != range.second; ++iter) {
+        neighbors.push_back(transportMap[*iter].getId());
+    }
+
+    return neighbors;
 }
 
-Station& Board::getStation (int stationId)
-{
-    auto it = stationVertices.find(stationId);
-
-    if (it == stationVertices.end())
-    {
-        throw std::invalid_argument("Station does not exist");
-    }
-    return transportMap[it->second];
-}
 std::vector<Transport> Board::getTransportsBetween(int station1Id, int station2Id) const {
     std::vector<Transport> result;
     auto it1 = stationVertices.find(station1Id);
