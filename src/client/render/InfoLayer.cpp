@@ -463,7 +463,7 @@ namespace render {
             if (auto* mrx = dynamic_cast<state::MrX*>(player))
             {
                 sprites.emplace_back(*textures[9]);   // ticket_double.png
-                texts.emplace_back(std::to_string(mrx->getNbDoubleTickets()), font, 20);
+                texts.emplace_back(std::to_string(mrx->getNbDoubleTicket()), font, 20);
                 texts.back().setStyle(sf::Text::Bold);
                 texts.back().setFillColor(sf::Color(241, 245, 249));
             }

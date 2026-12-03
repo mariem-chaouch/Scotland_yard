@@ -46,7 +46,7 @@ namespace state {
         last_known_station_id = id;
     }
 
-    int MrX::getNbDoubleTickets() const {
+    int MrX::getNbDoubleTicket() const {
         return nb_double_tickets;
     }
 }

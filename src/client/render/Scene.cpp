@@ -173,7 +173,7 @@ namespace render {
         auto* infoLayerPtr = infoLayer.get();
 
         layers.push_back(std::move(boardLayer));
-        //layers.push_back(std::move(playersLayer));
+        layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
         this->infoLayer = infoLayerPtr;     // le membre de Scene
