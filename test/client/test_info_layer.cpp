@@ -44,7 +44,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerInitialization)
 
     BOOST_REQUIRE_NO_THROW(layer.init());
 
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
+    BOOST_CHECK_EQUAL(layer.getTextureCount(), 10);
     BOOST_CHECK_GE(layer.getSpriteCount(), 24);
 }
 
@@ -128,7 +128,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerRepeatedUpdate)
         );
     }
 
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
+    BOOST_CHECK_EQUAL(layer.getTextureCount(), 10);
 }
 
 BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
@@ -159,6 +159,9 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
                 ++expectedSprites;
             }
         }
+
+        if (dynamic_cast<MrX*>(player))
+            ++expectedSprites;   // icône du compteur de doubles tickets
     }
 
     BOOST_CHECK_EQUAL(
@@ -336,4 +339,76 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerObserverTicketUpdate)
     }
 
     BOOST_CHECK(counterChanged);
+}
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonClick)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto players = gameState.getPlayers();
+    BOOST_REQUIRE_GE(players.size(), 2);
+
+    auto* mrx = dynamic_cast<MrX*>(players[0]);
+    BOOST_REQUIRE(mrx != nullptr);
+
+    layer.init();
+
+    const sf::FloatRect button = layer.getDoubleMoveButtonRect();
+    const sf::Vector2f inside(button.left + button.width / 2.f,
+                              button.top + button.height / 2.f);
+    const sf::Vector2f outside(button.left - 50.f, button.top - 50.f);
+
+    // Tour d'un détective : le bouton n'est jamais actif
+    gameState.setCurrentPlayer(players[1]);
+    BOOST_CHECK(!layer.isDoubleMoveButtonClicked(inside));
+
+    // Tour de Mister X avec des doubles tickets
+    gameState.setCurrentPlayer(players[0]);
+    BOOST_CHECK(layer.isDoubleMoveButtonClicked(inside));
+    BOOST_CHECK(!layer.isDoubleMoveButtonClicked(outside));
+
+    // Plus de double ticket : le bouton est inactif...
+    mrx->use_double_ticket();
+    mrx->use_double_ticket();
+    BOOST_CHECK(!layer.isDoubleMoveButtonClicked(inside));
+
+    // ... sauf pour annuler un coup double en cours
+    layer.setDoubleMoveMessage("Choose the 1st destination");
+    BOOST_CHECK(layer.isDoubleMoveButtonClicked(inside));
+}
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonDraw)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto players = gameState.getPlayers();
+    BOOST_REQUIRE_GE(players.size(), 2);
+
+    layer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    const sf::FloatRect button = layer.getDoubleMoveButtonRect();
+    // Bord droit du bouton, pour éviter le texte du libellé
+    const unsigned int px = static_cast<unsigned int>(button.left + button.width - 5.f);
+    const unsigned int py = static_cast<unsigned int>(button.top + button.height / 2.f);
+
+    // Tour de Mister X : bouton jaune (actif)
+    gameState.setCurrentPlayer(players[0]);
+    target.clear();
+    layer.draw(target);
+    target.display();
+    BOOST_CHECK(target.getTexture().copyToImage().getPixel(px, py)
+                == sf::Color(244, 197, 66));
+
+    // Tour d'un détective : pas d'encadré, donc pas de bouton jaune
+    gameState.setCurrentPlayer(players[1]);
+    target.clear();
+    layer.draw(target);
+    target.display();
+    BOOST_CHECK(target.getTexture().copyToImage().getPixel(px, py)
+                != sf::Color(244, 197, 66));
 }

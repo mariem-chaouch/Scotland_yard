@@ -3,6 +3,7 @@
 #include "../../src/client/render/PlayersLayer.h"
 #include "../../src/client/render/BoardLayer.h"
 #include "../../src/shared/state/GameState.h"
+#include "state/MrX.h"
 
 using namespace render;
 using namespace state;
@@ -138,4 +139,70 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
   BOOST_CHECK(
       image.getPixel(x, y) == sf::Color::Blue
   );
+}
+
+static sf::Vector2u stationPixel(render::BoardLayer& layer, const state::Board& board, int id)
+{
+    const auto bounds = layer.getMapBounds();
+    const auto p = board.getStation(id).getPosition();
+    return { static_cast<unsigned int>(bounds.left + p.x * bounds.width),
+             static_cast<unsigned int>(bounds.top + p.y * bounds.height) };
+}
+
+BOOST_AUTO_TEST_CASE(TestPlayersLayerMrXDisplay)
+{
+    state::GameState gameState;
+    render::BoardLayer boardLayer(gameState.getBoard());
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    boardLayer.draw(target);                 // positionne la carte
+
+    render::PlayersLayer layer(gameState, boardLayer);
+    layer.init();
+
+    const auto players = gameState.getPlayers();
+    BOOST_REQUIRE_GE(players.size(), 2);
+    auto* mrx = dynamic_cast<state::MrX*>(players[0]);
+    BOOST_REQUIRE(mrx != nullptr);
+
+    // Détectives loin des stations testées
+    int far = 100;
+    for (size_t i = 1; i < players.size(); ++i)
+        players[i]->setCurrentStationId(far++);
+
+    mrx->setCurrentStationId(10);
+    mrx->setLastKnownStationId(20);
+
+    const auto actual = stationPixel(boardLayer, gameState.getBoard(), 10);
+    const auto known  = stationPixel(boardLayer, gameState.getBoard(), 20);
+    const float dx = float(actual.x) - float(known.x);
+    const float dy = float(actual.y) - float(known.y);
+    BOOST_REQUIRE_GT(dx * dx + dy * dy, 60.f * 60.f);   // les deux pions ne se chevauchent pas
+
+    auto render = [&]() {
+        target.clear(sf::Color::Transparent);
+        layer.draw(target);
+        target.display();
+        return target.getTexture().copyToImage();
+    };
+
+    // Tour de Mister X : sa vraie position, pas la dernière connue
+    gameState.setCurrentPlayer(players[0]);
+    auto image = render();
+    BOOST_CHECK(image.getPixel(actual.x, actual.y) != sf::Color::Transparent);
+    BOOST_CHECK(image.getPixel(known.x, known.y) == sf::Color::Transparent);
+
+    // Tour d'un détective : la dernière position connue
+    gameState.setCurrentPlayer(players[1]);
+    image = render();
+    BOOST_CHECK(image.getPixel(actual.x, actual.y) == sf::Color::Transparent);
+    BOOST_CHECK(image.getPixel(known.x, known.y) != sf::Color::Transparent);
+
+    // Jamais vu : rien
+    mrx->setLastKnownStationId(state::MrX::NEVER_SEEN);
+    image = render();
+    BOOST_CHECK(image.getPixel(actual.x, actual.y) == sf::Color::Transparent);
+    BOOST_CHECK(image.getPixel(known.x, known.y) == sf::Color::Transparent);
 }

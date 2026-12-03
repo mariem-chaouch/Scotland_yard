@@ -7,7 +7,11 @@
 #include "../../src/client/render/MainMenuLayer.h"
 
 #include "../../src/shared/state/GameState.h"
+#include "../../src/shared/state/MrX.h"
 #include "../../src/shared/state/Observer.h"
+#include "../../src/shared/engine/Engine.h"
+#include "../../src/shared/engine/Rules.h"
+#include "../../src/shared/engine/StartCommand.h"
 
 using namespace render;
 using namespace state;
@@ -25,10 +29,23 @@ static void unregisterObservers(Scene& scene)
     }
 }
 
+// Tour 0 : chaque joueur reçoit une station de départ (comme dans main.cpp)
+static void placePlayers(engine::Engine& engine, unsigned int seed = 1234)
+{
+    engine.init();
+    const int nb = (int) engine.getState().getPlayers().size();
+    std::vector<int> starts = engine::Rules::drawStartStations(nb, seed);
+    for (int i = 0; i < nb; ++i)
+    {
+        engine.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+        engine.update();
+    }
+}
+
 BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     BOOST_CHECK(scene.window.isOpen());
 
@@ -42,16 +59,16 @@ BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 
 BOOST_AUTO_TEST_CASE(TestSceneInitialization)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     BOOST_CHECK_NO_THROW(scene.initScene());
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.initScene());
 
@@ -60,8 +77,8 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 
 BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     scene.window.close();
 
@@ -72,8 +89,8 @@ BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 
 BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -81,26 +98,15 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 
     BOOST_REQUIRE_EQUAL(scene.layers.size(), 3);
 
-    BOOST_CHECK(
-        dynamic_cast<BoardLayer*>(
-            scene.layers[0].get()) != nullptr
-    );
-
-    BOOST_CHECK(
-        dynamic_cast<PlayersLayer*>(
-            scene.layers[1].get()) != nullptr
-    );
-
-    BOOST_CHECK(
-        dynamic_cast<InfoLayer*>(
-            scene.layers[2].get()) != nullptr
-    );
+    BOOST_CHECK(dynamic_cast<BoardLayer*>(scene.layers[0].get()) != nullptr);
+    BOOST_CHECK(dynamic_cast<PlayersLayer*>(scene.layers[1].get()) != nullptr);
+    BOOST_CHECK(dynamic_cast<InfoLayer*>(scene.layers[2].get()) != nullptr);
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 {
-    GameState gameState;
-    Scene scene(gameState);
+    engine::Engine engine;
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -114,7 +120,8 @@ BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 
 BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
 {
-    GameState gameState;
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
 
     int stationId = 1;
 
@@ -124,7 +131,7 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
             player->setCurrentStationId(stationId++);
     }
 
-    Scene scene(gameState);
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
@@ -135,23 +142,128 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
 
 BOOST_AUTO_TEST_CASE(TestSceneObserverNotification)
 {
-    GameState gameState;
+    engine::Engine engine;
+    GameState& gameState = engine.getState();
 
     const auto players = gameState.getPlayers();
 
     BOOST_REQUIRE_GE(players.size(), 2);
 
-    Scene scene(gameState);
+    Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
-    BOOST_CHECK_NO_THROW(
-        gameState.setCurrentPlayer(players[1])
-    );
+    BOOST_CHECK_NO_THROW(gameState.setCurrentPlayer(players[1]));
 
     unregisterObservers(scene);
 
-    BOOST_CHECK(
-        gameState.getCurrentPlayer() == players[1]
-    );
+    BOOST_CHECK(gameState.getCurrentPlayer() == players[1]);
+}
+
+// ---------- Tests ajoutés : coup double et sélection du ticket ----------
+
+BOOST_AUTO_TEST_CASE(TestSceneCancelDoubleMove)
+{
+    engine::Engine engine;
+    placePlayers(engine);
+    Scene scene(engine);
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+
+    scene.mode = MoveMode::DOUBLE_FIRST;
+    scene.cancelDoubleMove();
+
+    BOOST_CHECK(scene.mode == MoveMode::NORMAL);
+
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneNormalMove)
+{
+    engine::Engine engine;
+    placePlayers(engine);
+    GameState& game = engine.getState();
+    Scene scene(engine);
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+
+    auto moves = engine::Rules::getLegalMoves(game, 0);
+    BOOST_REQUIRE(!moves.empty());
+
+    scene.onTicketChosen(moves[0].first, moves[0].second);
+
+    BOOST_CHECK_EQUAL(game.getPlayers()[0]->getCurrentStationId(), moves[0].first);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);   // au détective 1
+
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneDoubleMoveFirstMoveIllegalKeepsMode)
+{
+    engine::Engine engine;
+    placePlayers(engine);
+    GameState& game = engine.getState();
+    Scene scene(engine);
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+
+    // On vise la station d'un détective : toujours illégale pour Mister X
+    const int occupied = game.getPlayers()[1]->getCurrentStationId();
+
+    scene.mode = MoveMode::DOUBLE_FIRST;
+    scene.onTicketChosen(occupied, TaxiTicket);
+
+    BOOST_CHECK(scene.mode == MoveMode::DOUBLE_FIRST);       // on reste à la 1re étape
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 0);    // rien n'a été joué
+
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneDoubleMove)
+{
+    engine::Engine engine;
+    placePlayers(engine);
+    GameState& game = engine.getState();
+    Scene scene(engine);
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+
+    auto* mrx = dynamic_cast<MrX*>(game.getPlayers()[0]);
+    BOOST_REQUIRE(mrx != nullptr);
+    const int start = mrx->getCurrentStationId();
+
+    // Recherche d'un double coup légal : on simule la 1re étape, puis on annule
+    bool found = false;
+    int d1 = 0, d2 = 0;
+    Ticket t1 = TaxiTicket, t2 = TaxiTicket;
+
+    for (auto m1 : engine::Rules::getLegalMoves(game, 0))
+    {
+        mrx->setCurrentStationId(m1.first);
+        auto seconds = engine::Rules::getLegalMoves(game, 0);
+        mrx->setCurrentStationId(start);
+
+        for (auto m2 : seconds)
+        {
+            if (engine::Rules::isLegalDoubleMove(game, 0, m1.first, m1.second,
+                                                 m2.first, m2.second))
+            {
+                d1 = m1.first; t1 = m1.second;
+                d2 = m2.first; t2 = m2.second;
+                found = true;
+                break;
+            }
+        }
+        if (found)
+            break;
+    }
+    BOOST_REQUIRE(found);
+
+    scene.mode = MoveMode::DOUBLE_FIRST;
+    scene.onTicketChosen(d1, t1);
+    BOOST_CHECK(scene.mode == MoveMode::DOUBLE_SECOND);
+
+    scene.onTicketChosen(d2, t2);
+    BOOST_CHECK(scene.mode == MoveMode::NORMAL);
+    BOOST_CHECK_EQUAL(mrx->getCurrentStationId(), d2);
+    BOOST_CHECK_EQUAL(mrx->getNbDoubleTicket(), 1);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
+
+    unregisterObservers(scene);
 }
