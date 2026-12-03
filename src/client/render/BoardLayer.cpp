@@ -6,13 +6,8 @@
 #define RADIUS 10.f
 
 using namespace std;
+
 namespace render {
-
-    /*void fitMapToWindow(const sf::RenderTarget& target)
-    {
-
-    }*/
-
     bool showSelection;
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
@@ -25,13 +20,9 @@ namespace render {
     void BoardLayer::init()
     {
         if (!stationFont.loadFromFile(RESOURCE_DIR "/arial.ttf"))
-            throw std::runtime_error("Failed to load station font");
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/map.png")) {
-            std::cerr << "Failed to load map.png\n";
-            return;
-        }
-        sf::Vector2u size = textures.back()->getSize();
+            throw std::runtime_error("Failed to load font");
+
+        loadTextureFromFile("map.png");
 
         sprites.emplace_back(*textures[0]);
 
@@ -39,21 +30,38 @@ namespace render {
         showSelection = false;
         selectionPosition = {0.f,0.f};
 
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/trainSelection.png"))
-            throw std::runtime_error("Failed to load busMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/taxiSelection.png"))
-            throw std::runtime_error("Failed to load busMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/busSelection.png"))
-            throw std::runtime_error("Failed to load busMove.png");
+        loadTextureFromFile("trainSelection.png");
+        loadTextureFromFile("taxiSelection.png");
+        loadTextureFromFile("busSelection.png");
 
         sprites.emplace_back(*textures[1]);
         sprites.emplace_back(*textures[2]);
         sprites.emplace_back(*textures[3]);
+
+        loadTextureFromFile("TrainStation.png");
+        loadTextureFromFile("BusStation.png");
+        loadTextureFromFile("TaxiStation.png");
+
+        for (int i = 1; i <= 199; ++i) {
+            const auto& station = board.getStation(i);
+            const auto mask = station.getTransportMask();
+            cout<< "id " <<i << " " << board.getStation(i).getTransportMask() << endl;
+
+            if (mask & state::Train){
+                sprites.emplace_back(*textures[4]);
+
+                cout<< sprites.size() << endl;
+                continue;
+            }if (mask & state::Bus) {
+                sprites.emplace_back(*textures[5]);
+
+                cout<< sprites.size() << endl;
+                continue;
+            }
+            sprites.emplace_back(*textures[6]);
+
+            cout<< sprites.size() << endl;
+        }
     }
 
     void BoardLayer::draw(sf::RenderTarget& target)
@@ -87,58 +95,52 @@ namespace render {
 
         target.draw(sprites[0]);
 
-
         const auto& bounds = getMapBounds();
-        int stationsFound = 0;
-        int stationsMissing = 0;
 
-        for (int id = 1; id < 200; ++id)
+        for (int id = 1; id <= 199; ++id)
         {
-            try
-            {
+            const auto& station = board.getStation(id);
+            const auto position = station.getPosition();
 
-                const auto& station = board.getStation(id);
-                const auto position = station.getPosition();
+            const float x = bounds.left + position.x * bounds.width;
+            const float y = bounds.top + position.y * bounds.height;
 
-                const float x = bounds.left + position.x * bounds.width;
-                const float y = bounds.top + position.y * bounds.height;
+            float spriteSize = 32.0f;
+            sprites[3 + id].setScale(1,1);
+            sprites[3 + id].setOrigin(spriteSize/2, spriteSize/2);
+            sprites[3 + id].setPosition(x, y);
+            target.draw(sprites[3 + id]);
 
-                // Station circle
-                sf::CircleShape point(RADIUS);
-                point.setOrigin(RADIUS, RADIUS);
-                point.setPosition(x, y);
 
-                point.setFillColor(sf::Color::Red);
-                point.setOutlineThickness(1.f);
-                point.setOutlineColor(sf::Color::White);
+            // Station circle
+            /*sf::CircleShape point(RADIUS);
+            point.setOrigin(RADIUS, RADIUS);
+            point.setPosition(x, y);
 
-                target.draw(point);
+            point.setFillColor(sf::Color::Red);
+            point.setOutlineThickness(1.f);
+            point.setOutlineColor(sf::Color::White);
 
-                // Station ID
-                sf::Text stationId;
-                stationId.setFont(stationFont);
-                stationId.setString(std::to_string(id));
-                stationId.setCharacterSize(12);
-                stationId.setFillColor(sf::Color::White);
+           target.draw(point);*/
 
-                // Center the text inside the circle
-                sf::FloatRect textBounds = stationId.getLocalBounds();
+            // Station ID
+            sf::Text stationId;
+            stationId.setFont(stationFont);
+            stationId.setString(std::to_string(id));
+            stationId.setCharacterSize(12);
+            stationId.setFillColor(sf::Color(50,50,50));
 
-                stationId.setOrigin(
-                    textBounds.left + textBounds.width / 2.f,
-                    textBounds.top + textBounds.height / 2.f
-                );
+            // Center the text inside the circle
+            sf::FloatRect textBounds = stationId.getLocalBounds();
 
-                stationId.setPosition(x, y);
+            stationId.setOrigin(
+                textBounds.left + textBounds.width / 2.f,
+                textBounds.top + textBounds.height / 2.f
+            );
 
-                target.draw(stationId);
+            stationId.setPosition(x, y);
 
-                ++stationsFound;
-            }
-            catch (const std::invalid_argument&)
-            {
-                ++stationsMissing;
-            }
+            target.draw(stationId);
         }
 
         if (showSelection)

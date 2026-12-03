@@ -3,30 +3,20 @@
 //
 #include "Station.h"
 
-state::Station::Station(int id, Point position): id(id), position(position) {
+state::Station::Station(int id, Point position): id(id), position(position), taken(false) {}
 
-    taken = false;
-}
-
-state::Station::Station()
-    : id(0), position({.x = 0, .y = 0}), taken(false)
-{
-}
+state::Station::Station() : id(0), position({.x = 0, .y = 0}), taken(false){}
 
 state::Station::~Station() = default;
 
-int state::Station::getId() const{
-    return id;
-}
+int state::Station::getId() const { return id; }
 
-state::Point state::Station::getPosition() const{
-    return position;
-}
+state::Point state::Station::getPosition() const { return position; }
 
-bool state::Station::isTaken() const{
-    return taken;
-}
+int state::Station::getTransportMask() const { return transportMask; }
 
-void state::Station::setTaken(bool taken) {
-    this->taken = taken;
-}
+void state::Station::addTransport(Transport transport) { transportMask |= transport; }
+
+bool state::Station::isTaken() const { return taken; }
+
+void state::Station::setTaken(bool taken) { this->taken = taken; }

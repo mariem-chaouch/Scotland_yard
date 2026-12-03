@@ -80,3 +80,65 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerSkipsEmptyMapTexture)
   expected.create(image.getSize().x, image.getSize().y, sf::Color::Magenta);
   BOOST_CHECK(std::equal(pixels, pixels + byteCount, expected.getPixelsPtr()));
 }
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
+{
+    Board board;
+    BoardLayer layer(board);
+
+    layer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    layer.draw(target);
+
+    const auto bounds = layer.getMapBounds();
+
+    const auto position =
+        board.getStation(100).getPosition();
+
+    const sf::Vector2f center(
+        bounds.left + position.x * bounds.width,
+        bounds.top + position.y * bounds.height
+    );
+
+    // First sector
+    BOOST_REQUIRE(layer.selectStationAt(center));
+
+    BOOST_CHECK_EQUAL(
+        layer.getTransportFromSelection({
+            center.x,
+            center.y - 30.f
+        }),
+        0
+    );
+
+    // Selection must disappear
+    BOOST_CHECK_EQUAL(
+        layer.getTransportFromSelection(center),
+        -1
+    );
+
+    // Second sector
+    BOOST_REQUIRE(layer.selectStationAt(center));
+
+    BOOST_CHECK_EQUAL(
+        layer.getTransportFromSelection({
+            center.x,
+            center.y + 30.f
+        }),
+        1
+    );
+
+    // Third sector
+    BOOST_REQUIRE(layer.selectStationAt(center));
+
+    BOOST_CHECK_EQUAL(
+        layer.getTransportFromSelection({
+            center.x - 30.f,
+            center.y
+        }),
+        2
+    );
+}
