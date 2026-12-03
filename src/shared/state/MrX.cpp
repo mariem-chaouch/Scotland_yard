@@ -6,7 +6,7 @@
 namespace state {
 
     MrX::MrX(std::string color)
-        : Player(color), nb_black_tickets(5), nb_double_tickets(2), last_known_station_id(0) {}
+        : Player(color), nb_black_tickets(INITIAL_NB_BLACK_TICKETS), nb_double_tickets(INITIAL_NB_DOUBLE_TICKETS), last_known_station_id(NEVER_SEEN) {}
 
     void MrX::use_double_ticket() {
         if (nb_double_tickets > 0) nb_double_tickets--;
@@ -44,5 +44,9 @@ namespace state {
 
     void MrX::setLastKnownStationId(int id) {
         last_known_station_id = id;
+    }
+
+    int MrX::getNbDoubleTickets() const {
+        return nb_double_tickets;
     }
 }

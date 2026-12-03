@@ -49,8 +49,7 @@ static void runRender(unsigned int seed) {
         engine.update();
         cout << playerName(i) << " commence en " << starts[i] << endl;
     }
-
-    Scene scene(engine.getState());   // l'affichage lit l'état du moteur
+    Scene scene(engine);
     scene.runScene();
 }
 // Mode "board" : l'ancien test du plateau
