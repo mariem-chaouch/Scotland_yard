@@ -103,7 +103,8 @@ namespace render {
         sf::RectangleShape overlay(sf::Vector2f(size.x, size.y));
         overlay.setFillColor(sf::Color(5, 16, 29, 235));
         window.draw(overlay);
-
+        if (!statusMessage.empty())
+            window.draw(centeredText(statusMessage, 24, centerX, centerY - 170.f));
         window.draw(centeredText("End of turn", 48, centerX, centerY - 90.f));
         window.draw(centeredText(nextPlayerName() + "'s turn", 32, centerX, centerY - 20.f));
 
