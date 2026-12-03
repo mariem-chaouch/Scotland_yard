@@ -18,7 +18,7 @@ namespace render {
     sf::Font stationFont;
 
     BoardLayer::BoardLayer(const state::Board& board)
-        : board(board)
+        : board(board), selectedStation(0)
     {
     }
 
@@ -205,6 +205,7 @@ namespace render {
 
                 if (distance <= RADIUS)
                 {
+                    selectedStation = id;
                     showSelectionAt({x, y});
                     return true;
                 }
@@ -214,6 +215,8 @@ namespace render {
                 // Station doesn't exist
             }
         }
+
+        selectedStation = 0;
 
         hideSelection();
         return false;
@@ -254,5 +257,10 @@ namespace render {
 
         return 2; // Bus
 
+    }
+
+    int BoardLayer::getSelectedStation() const
+    {
+        return selectedStation;
     }
 }
