@@ -5,7 +5,7 @@
 #include "PlayersLayer.h"
 #include "state/Detective.h"
 #include "state/MrX.h"
-
+#include "BoardLayer.h"
 #include <SFML/Graphics.hpp>
 
 

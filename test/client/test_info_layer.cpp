@@ -44,7 +44,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerInitialization)
 
     BOOST_REQUIRE_NO_THROW(layer.init());
 
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
+    BOOST_CHECK_EQUAL(layer.getTextureCount(), 10);
     BOOST_CHECK_GE(layer.getSpriteCount(), 24);
 }
 
@@ -116,7 +116,8 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerRepeatedUpdate)
 
     layer.init();
 
-    const auto initialCount = layer.getSpriteCount();
+    const auto initialSpriteCount = layer.getSpriteCount();
+    const auto initialTextureCount = layer.getTextureCount();
 
     for (int i = 0; i < 5; ++i)
     {
@@ -124,11 +125,14 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerRepeatedUpdate)
 
         BOOST_CHECK_EQUAL(
             layer.getSpriteCount(),
-            initialCount
+            initialSpriteCount
+        );
+
+        BOOST_CHECK_EQUAL(
+            layer.getTextureCount(),
+            initialTextureCount
         );
     }
-
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
 }
 
 BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
@@ -138,6 +142,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
 
     layer.init();
 
+    // Mr X's history
     std::size_t expectedSprites = 24;
 
     for (auto* player : gameState.getPlayers())
@@ -145,18 +150,27 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
         if (!player)
             continue;
 
-        for (int i = 0; i < 4; ++i)
+        if (dynamic_cast<MrX*>(player))
         {
-            if (i == Ticket::BlackTicket &&
-                !dynamic_cast<MrX*>(player))
-            {
-                continue;
-            }
-
-            if (player->getNbOfTickets(
-                    static_cast<Ticket>(i)) != -1)
+            // Black ticket
+            if (player->getNbOfTickets(Ticket::BlackTicket) != -1)
             {
                 ++expectedSprites;
+            }
+
+            // Double move ticket
+            ++expectedSprites;
+        }
+        else
+        {
+            // Detective tickets: Taxi, Bus and Train
+            for (int i = 0; i < 3; ++i)
+            {
+                if (player->getNbOfTickets(
+                        static_cast<Ticket>(i)) != -1)
+                {
+                    ++expectedSprites;
+                }
             }
         }
     }
@@ -166,7 +180,6 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
         expectedSprites
     );
 }
-
 BOOST_AUTO_TEST_CASE(TestInfoLayerCurrentPlayerHighlight)
 {
     GameState gameState;
@@ -336,4 +349,118 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerObserverTicketUpdate)
     }
 
     BOOST_CHECK(counterChanged);
+}
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonRect)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto rect = layer.getDoubleMoveButtonRect();
+
+    BOOST_CHECK_EQUAL(rect.left, 35.f);
+    BOOST_CHECK_EQUAL(rect.width, 370.f);
+    BOOST_CHECK_EQUAL(rect.height, 36.f);
+
+    int nbPlayers = 0;
+
+    for (auto* player : gameState.getPlayers())
+    {
+        if (player)
+            ++nbPlayers;
+    }
+
+    BOOST_CHECK_EQUAL(
+        rect.top,
+        248.f + nbPlayers * 110.f
+    );
+}
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonClick)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto players = gameState.getPlayers();
+
+    BOOST_REQUIRE(!players.empty());
+
+    auto* mrx = dynamic_cast<MrX*>(players[0]);
+
+    BOOST_REQUIRE(mrx != nullptr);
+    BOOST_REQUIRE(mrx->hasDoubleTicket());
+
+    gameState.setCurrentPlayer(mrx);
+
+    const auto rect = layer.getDoubleMoveButtonRect();
+
+    const sf::Vector2f center(
+        rect.left + rect.width / 2.f,
+        rect.top + rect.height / 2.f
+    );
+
+    BOOST_CHECK(layer.isDoubleMoveButtonClicked(center));
+
+    BOOST_CHECK(
+        !layer.isDoubleMoveButtonClicked({0.f, 0.f})
+    );
+}
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonDetective)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto players = gameState.getPlayers();
+
+    BOOST_REQUIRE_GE(players.size(), 2);
+
+    gameState.setCurrentPlayer(players[1]);
+
+    const auto rect = layer.getDoubleMoveButtonRect();
+
+    const sf::Vector2f center(
+        rect.left + rect.width / 2.f,
+        rect.top + rect.height / 2.f
+    );
+
+    BOOST_CHECK(
+        !layer.isDoubleMoveButtonClicked(center)
+    );
+}
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveInProgress)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+
+    const auto players = gameState.getPlayers();
+
+    BOOST_REQUIRE(!players.empty());
+    BOOST_REQUIRE(dynamic_cast<MrX*>(players[0]) != nullptr);
+
+    gameState.setCurrentPlayer(players[0]);
+
+    layer.init();
+
+    layer.setDoubleMoveMessage("Select second destination");
+
+    sf::RenderTexture target;
+
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    target.clear();
+
+    BOOST_CHECK_NO_THROW(layer.draw(target));
+
+    target.display();
+
+    const auto rect = layer.getDoubleMoveButtonRect();
+
+    const sf::Vector2f center(
+        rect.left + rect.width / 2.f,
+        rect.top + rect.height / 2.f
+    );
+
+    BOOST_CHECK(layer.isDoubleMoveButtonClicked(center));
+
+    layer.setDoubleMoveMessage("");
+
+    BOOST_CHECK_NO_THROW(layer.draw(target));
 }

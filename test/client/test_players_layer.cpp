@@ -3,6 +3,7 @@
 #include "../../src/client/render/PlayersLayer.h"
 #include "../../src/client/render/BoardLayer.h"
 #include "../../src/shared/state/GameState.h"
+#include "state/MrX.h"
 
 using namespace render;
 using namespace state;
@@ -45,7 +46,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
   players[0]->setCurrentStationId(5);
   players[1]->setCurrentStationId(1);
   players[1]->setColor("purple");
-
+    gameState.setCurrentPlayer(players[1]);
   PlayersLayer playersLayer(gameState, boardLayer);
   target.clear(sf::Color::Magenta);
   playersLayer.draw(target);
@@ -138,4 +139,53 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
   BOOST_CHECK(
       image.getPixel(x, y) == sf::Color::Blue
   );
+}
+BOOST_AUTO_TEST_CASE(TestPlayersLayerShowsMrXDuringHisTurn)
+{
+    GameState gameState;
+
+    BoardLayer boardLayer(gameState.getBoard());
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    boardLayer.draw(target);
+
+    const auto players = gameState.getPlayers();
+
+    BOOST_REQUIRE(!players.empty());
+
+    auto* mrx = dynamic_cast<MrX*>(players[0]);
+
+    BOOST_REQUIRE(mrx != nullptr);
+
+    mrx->setCurrentStationId(5);
+
+    gameState.setCurrentPlayer(mrx);
+
+    PlayersLayer playersLayer(gameState, boardLayer);
+
+    target.clear(sf::Color::Magenta);
+
+    playersLayer.draw(target);
+
+    target.display();
+
+    const auto image = target.getTexture().copyToImage();
+
+    const auto bounds = boardLayer.getMapBounds();
+
+    const auto position =
+        gameState.getBoard().getStation(5).getPosition();
+
+    const unsigned int x = static_cast<unsigned int>(
+        bounds.left + position.x * bounds.width
+    );
+
+    const unsigned int y = static_cast<unsigned int>(
+        bounds.top + position.y * bounds.height
+    );
+
+    BOOST_CHECK(image.getPixel(x, y) == sf::Color::White);
 }

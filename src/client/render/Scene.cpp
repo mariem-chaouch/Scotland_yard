@@ -104,99 +104,136 @@ namespace render {
     void Scene::runScene()
     {
         initScene();
-        while (window.isOpen()) {
+
+        while (window.isOpen())
+        {
             sf::Event event;
 
-            while (window.pollEvent(event)) {
-                if (event.type == sf::Event::Closed) {
-                    window.close();
-                }
+            while (window.pollEvent(event))
+            {
+                handleEvent(event);
 
-                if (event.type == sf::Event::Resized)
-                {
-                    sf::FloatRect visibleArea(
-                        0.f, 0.f,
-                        static_cast<float>(event.size.width),
-                        static_cast<float>(event.size.height)
-                    );
-
-                    window.setView(sf::View(visibleArea));
-                }
-
-                // Écran « Next player » : la touche Entrée passe au joueur suivant
-                if (waitingNextPlayer && event.type == sf::Event::KeyPressed
-                    && event.key.code == sf::Keyboard::Enter)
-                {
-                    waitingNextPlayer = false;
-                    continue;
-                }
-
-                if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
-                {
-                    sf::Vector2i pixelPosition(
-                        event.mouseButton.x,
-                        event.mouseButton.y
-                    );
-
-                    sf::Vector2f mouseWorld =
-                        window.mapPixelToCoords(pixelPosition);
-
-                    // Écran « Next player » : seul le bouton réagit
-                    if (waitingNextPlayer)
-                    {
-                        if (isNextButtonClicked(mouseWorld))
-                            waitingNextPlayer = false;
-                        continue;
-                    }
-
-                    // Check if we are in the main menu
-                    auto* menuLayer = dynamic_cast<MainMenuLayer*>(layers[0].get());
-
-                    if (menuLayer)
-                    {
-                        if (menuLayer->isStartButtonClicked(mouseWorld))
-                        {
-                            startGame();
-                        }
-                    }
-                    else
-                    {
-                        // We are in the game
-                        if (infoLayer->isDoubleMoveButtonClicked(mouseWorld))
-                        {
-                            if (mode == MoveMode::NORMAL)
-                            {
-                                mode = MoveMode::DOUBLE_FIRST;
-                                infoLayer->setDoubleMoveMessage("Choose the 1st destination");
-                            }
-                            else
-                                cancelDoubleMove();
-                        }
-                        else
-                        {
-                            auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
-                            if (boardLayer)
-                            {
-                                auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
-                                boardLayer->setBlackTicketEnabled(mrx && mrx->getNbOfTickets(state::BlackTicket) > 0);
-
-                                int selection = boardLayer->getTransportFromSelection(mouseWorld);
-                                if (selection != -1)
-                                {
-                                    // Un transport vient d'être choisi sur la roue de la station sélectionnée
-                                    onTicketChosen(boardLayer->getSelectedStationId(),
-                                                   ticketFromSelection(selection));
-                                }
-                                else
-                                    boardLayer->selectStationAt(mouseWorld);
-                            }
-                        }
-                    }
-                }
+                if (!window.isOpen())
+                    break;
             }
-            drawScene();
+
+            if (window.isOpen())
+                drawScene();
         }
     }
+    void Scene::handleEvent(const sf::Event& event)
+{
+    if (event.type == sf::Event::Closed)
+    {
+        window.close();
+        return;
+    }
+
+    if (event.type == sf::Event::Resized)
+    {
+        sf::FloatRect visibleArea(
+            0.f,
+            0.f,
+            static_cast<float>(event.size.width),
+            static_cast<float>(event.size.height)
+        );
+
+        window.setView(sf::View(visibleArea));
+    }
+
+    if (waitingNextPlayer &&
+        event.type == sf::Event::KeyPressed &&
+        event.key.code == sf::Keyboard::Enter)
+    {
+        waitingNextPlayer = false;
+        return;
+    }
+
+    if (event.type != sf::Event::MouseButtonPressed ||
+        event.mouseButton.button != sf::Mouse::Left)
+    {
+        return;
+    }
+
+    sf::Vector2i pixelPosition(
+        event.mouseButton.x,
+        event.mouseButton.y
+    );
+
+    sf::Vector2f mouseWorld =
+        window.mapPixelToCoords(pixelPosition);
+
+    if (waitingNextPlayer)
+    {
+        if (isNextButtonClicked(mouseWorld))
+            waitingNextPlayer = false;
+
+        return;
+    }
+
+    if (layers.empty())
+        return;
+
+    auto* menuLayer =
+        dynamic_cast<MainMenuLayer*>(layers[0].get());
+
+    if (menuLayer)
+    {
+        if (menuLayer->isStartButtonClicked(mouseWorld))
+            startGame();
+
+        return;
+    }
+
+    if (infoLayer &&
+        infoLayer->isDoubleMoveButtonClicked(mouseWorld))
+    {
+        if (mode == MoveMode::NORMAL)
+        {
+            mode = MoveMode::DOUBLE_FIRST;
+
+            infoLayer->setDoubleMoveMessage(
+                "Choose the 1st destination"
+            );
+        }
+        else
+        {
+            cancelDoubleMove();
+        }
+
+        return;
+    }
+
+    auto* boardLayer =
+        dynamic_cast<BoardLayer*>(layers[0].get());
+
+    if (boardLayer)
+    {
+        auto* mrx = dynamic_cast<state::MrX*>(
+            gameState.getCurrentPlayer()
+        );
+
+        boardLayer->setBlackTicketEnabled(
+            mrx &&
+            mrx->getNbOfTickets(state::BlackTicket) > 0
+        );
+
+        int selection =
+            boardLayer->getTransportFromSelection(mouseWorld);
+
+        if (selection != -1)
+        {
+            onTicketChosen(
+                boardLayer->getSelectedStationId(),
+                ticketFromSelection(selection)
+            );
+        }
+        else
+        {
+            boardLayer->selectStationAt(mouseWorld);
+        }
+    }
+}
 
     void Scene::startGame()
     {
