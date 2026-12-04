@@ -5,6 +5,8 @@
 #include <cmath>        // std::sqrt, std::atan2
 #include <stdexcept>    // std::runtime_error, std::invalid_argument
 
+#include "state/MrX.h"
+
 #define RADIUS 10.f
 
 using namespace std;
@@ -14,51 +16,9 @@ namespace render {
     bool showSelection;
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
-    namespace {
-        void drawSector(sf::RenderTarget& target, sf::Vector2f center, float radius,
-                        float startDeg, float endDeg, sf::Color fill, const std::string& label)
-        {
-            const int steps = 20;
-            const float pi = 3.14159265f;
-            sf::ConvexShape shape(steps + 2);
-            shape.setPoint(0, center);
-            for (int i = 0; i <= steps; ++i)
-            {
-                const float deg = startDeg + (endDeg - startDeg) * i / steps;
-                const float rad = deg * pi / 180.f;
-                shape.setPoint(i + 1, {center.x + radius * std::sin(rad),
-                                       center.y - radius * std::cos(rad)});
-            }
-            shape.setFillColor(fill);
-            shape.setOutlineThickness(2.f);
-            shape.setOutlineColor(sf::Color::White);
-            target.draw(shape);
 
-            sf::Text text(label, stationFont, 14);
-            text.setFillColor(sf::Color::White);
-            const sf::FloatRect b = text.getLocalBounds();
-            text.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
-            const float mid = (startDeg + endDeg) / 2.f * pi / 180.f;
-            text.setPosition(center.x + radius * 0.6f * std::sin(mid),
-                             center.y - radius * 0.6f * std::cos(mid));
-            target.draw(text);
-        }
-    }
-
-    /*void fitMapToWindow(const sf::RenderTarget& target)
-    {
-
-    }*/
-
-    BoardLayer::BoardLayer(const state::Board& board)
-    : board(board), selectedStationId(-1), blackTicketEnabled(false)
-    {
-    }
-
-    void BoardLayer::setBlackTicketEnabled(bool enabled)
-    {
-        blackTicketEnabled = enabled;
-    }
+    BoardLayer::BoardLayer(const state::GameState& gameState)
+    : gameState(gameState), selectedStationId(-1) {}
 
     int BoardLayer::getSelectedStationId() const
     {
@@ -78,17 +38,29 @@ namespace render {
         showSelection = false;
         selectionPosition = {0.f,0.f};
 
-        loadTextureFromFile("trainSelection.png");
-        loadTextureFromFile("taxiSelection.png");
-        loadTextureFromFile("busSelection.png");
+        loadTextureFromFile("selection3_train.png");
+        loadTextureFromFile("selection3_taxi.png");
+        loadTextureFromFile("selection3_bus.png");
+
+        loadTextureFromFile("selection4_train.png");
+        loadTextureFromFile("selection4_taxi.png");
+        loadTextureFromFile("selection4_bus.png");
+        loadTextureFromFile("selection4_black.png");
 
         sprites.emplace_back(*textures[1]);
         sprites.emplace_back(*textures[2]);
         sprites.emplace_back(*textures[3]);
 
+        sprites.emplace_back(*textures[4]);
+        sprites.emplace_back(*textures[5]);
+        sprites.emplace_back(*textures[6]);
+        sprites.emplace_back(*textures[7]);
+
         loadTextureFromFile("TrainStation.png");
         loadTextureFromFile("BusStation.png");
         loadTextureFromFile("TaxiStation.png");
+
+        const auto& board = gameState.getBoard();
 
         for (int i = 1; i <= 199; ++i) {
             const auto& station = board.getStation(i);
@@ -96,17 +68,17 @@ namespace render {
             cout<< "id " <<i << " " << board.getStation(i).getTransportMask() << endl;
 
             if (mask & state::Train){
-                sprites.emplace_back(*textures[4]);
+                sprites.emplace_back(*textures[8]);
 
                 cout<< sprites.size() << endl;
                 continue;
             }if (mask & state::Bus) {
-                sprites.emplace_back(*textures[5]);
+                sprites.emplace_back(*textures[9]);
 
                 cout<< sprites.size() << endl;
                 continue;
             }
-            sprites.emplace_back(*textures[6]);
+            sprites.emplace_back(*textures[10]);
 
             cout<< sprites.size() << endl;
         }
@@ -147,29 +119,17 @@ namespace render {
 
         for (int id = 1; id <= 199; ++id)
         {
-            const auto& station = board.getStation(id);
+            const auto& station = gameState.getBoard().getStation(id);
             const auto position = station.getPosition();
 
             const float x = bounds.left + position.x * bounds.width;
             const float y = bounds.top + position.y * bounds.height;
 
             float spriteSize = 32.0f;
-            sprites[3 + id].setScale(1,1);
-            sprites[3 + id].setOrigin(spriteSize/2, spriteSize/2);
-            sprites[3 + id].setPosition(x, y);
-            target.draw(sprites[3 + id]);
-
-
-            // Station circle
-            /*sf::CircleShape point(RADIUS);
-            point.setOrigin(RADIUS, RADIUS);
-            point.setPosition(x, y);
-
-            point.setFillColor(sf::Color::Red);
-            point.setOutlineThickness(1.f);
-            point.setOutlineColor(sf::Color::White);
-
-           target.draw(point);*/
+            sprites[7 + id].setScale(1,1);
+            sprites[7 + id].setOrigin(spriteSize/2, spriteSize/2);
+            sprites[7 + id].setPosition(x, y);
+            target.draw(sprites[7 + id]);
 
             // Station ID
             sf::Text stationId;
@@ -190,31 +150,33 @@ namespace render {
 
             target.draw(stationId);
         }
+    }
 
+    void BoardLayer::drawSelection (sf::RenderTarget& target) {
         if (showSelection)
         {
-            const float buttonSize = 120.f;
+            auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
 
-            if (blackTicketEnabled)
+            auto selection_size = sprites[4].getTexture()->getSize();
+            if (mrx)
             {
                 // Roue à 4 parts : taxi, métro, bus, noir
-                const float r = buttonSize / 2.f;
-                drawSector(target, selectionPosition, r,   0.f,  90.f, sf::Color(200, 160, 0), "Taxi");
-                drawSector(target, selectionPosition, r,  90.f, 180.f, sf::Color(180, 40, 40), "Metro");
-                drawSector(target, selectionPosition, r, 180.f, 270.f, sf::Color(40, 140, 60), "Bus");
-                drawSector(target, selectionPosition, r, 270.f, 360.f, sf::Color(30, 30, 30),  "Black");
+                for (int i = 0; i < 4; ++i)
+                {
+                    sprites[i + 4].setPosition(
+                        selectionPosition.x - selection_size.x / 2,
+                        selectionPosition.y - selection_size.y / 2
+                    );
+                    target.draw(sprites[i + 4]);
+                }
             }
             else
             {
                 for (int i = 0; i < 3; ++i)
                 {
-                    const sf::Vector2u textureSize = textures[i + 1]->getSize();
-                    const float scale = buttonSize / std::max(textureSize.x, textureSize.y);
-
-                    sprites[i + 1].setScale(scale, scale);
                     sprites[i + 1].setPosition(
-                        selectionPosition.x - buttonSize / 2,
-                        selectionPosition.y - buttonSize / 2
+                        selectionPosition.x - selection_size.x / 2,
+                        selectionPosition.y - selection_size.y / 2
                     );
                     target.draw(sprites[i + 1]);
                 }
@@ -250,7 +212,7 @@ namespace render {
         {
             try
             {
-                const auto& station = board.getStation(id);
+                const auto& station = gameState.getBoard().getStation(id);
                 const auto position = station.getPosition();
 
                 const float x = bounds.left + position.x * bounds.width;
@@ -284,6 +246,8 @@ namespace render {
         if (!showSelection)
             return -1;
 
+        auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
+
         const float buttonSize = 120.f;
         const float radius = buttonSize / 2.f;
 
@@ -303,12 +267,12 @@ namespace render {
         if (angle < 0)
             angle += 360.f;
 
-        const float sector = blackTicketEnabled ? 90.f : 120.f;
-        const int maxIndex = blackTicketEnabled ? 3 : 2;
+        const float sector = mrx ? 90.f : 120.f;
+        const int maxIndex = mrx ? 3 : 2;
 
         hideSelection();
 
-        // 0 = taxi, 1 = métro, 2 = bus, 3 = noir (seulement si la roue en a 4)
+        // 0 = taxi, 1 = noir, 2 = bus, 3 = train (seulement si la roue en a 4)
         return std::min(static_cast<int>(angle / sector), maxIndex);
 
     }

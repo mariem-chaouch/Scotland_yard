@@ -53,8 +53,6 @@ namespace render {
 
     void PlayersLayer::draw(sf::RenderTarget& target)
     {
-        const auto& board = gameState.getBoard();
-        sf::FloatRect bounds = boardLayer.getMapBounds();
         const auto currentPlayer = gameState.getCurrentPlayer();
 
         // AFFICHAGE DES DETECTIVES
@@ -66,7 +64,7 @@ namespace render {
             auto* mrx = dynamic_cast<state::MrX*>(player);
 
             if (mrx != nullptr) {
-                if (bool currentPlayerIsMrX = (player == currentPlayer)) {
+                if (player == currentPlayer) {
                     drawPawn(target, mrx->getCurrentStationId(), sf::Color::White);
                 } else {
                     int last = mrx->getLastKnownStationId();

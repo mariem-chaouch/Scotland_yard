@@ -27,8 +27,8 @@ namespace render {
             switch (selection)
             {
                 case 0:  return state::TaxiTicket;
-                case 1:  return state::TrainTicket;
-                case 3:  return state::BlackTicket;
+                case 1:  return state::BlackTicket;
+                case 3:  return state::TrainTicket;
                 default: return state::BusTicket;
             }
         }
@@ -118,6 +118,12 @@ namespace render {
 
         for (auto& layer : layers) {
             layer->draw(window);
+        }
+
+        if (!layers.empty()) {
+            auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
+            if (boardLayer)
+                boardLayer->drawSelection(window);
         }
 
         if (waitingNextPlayer)
@@ -231,9 +237,6 @@ namespace render {
                             auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get());
                             if (boardLayer)
                             {
-                                auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
-                                boardLayer->setBlackTicketEnabled(mrx && mrx->getNbOfTickets(state::BlackTicket) > 0);
-
                                 int selection = boardLayer->getTransportFromSelection(mouseWorld);
                                 if (selection != -1)
                                 {
@@ -259,9 +262,10 @@ namespace render {
             if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
                 gameState.removeObserver(observer);
         }
+
         layers.clear();
 
-        auto boardLayer = std::make_unique<BoardLayer>(gameState.getBoard());
+        auto boardLayer = std::make_unique<BoardLayer>(gameState);
         BoardLayer* boardLayerPtr = boardLayer.get();
         auto infoLayer = std::make_unique<InfoLayer>(gameState);
         auto playersLayer = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
