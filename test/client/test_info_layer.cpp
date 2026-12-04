@@ -153,6 +153,10 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
                 continue;
             }
 
+            // Mister X : taxi, bus et métro sont illimités, seul le noir a un compteur
+            if (dynamic_cast<MrX*>(player) && i != Ticket::BlackTicket)
+                continue;
+
             if (player->getNbOfTickets(
                     static_cast<Ticket>(i)) != -1)
             {
@@ -411,4 +415,32 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButtonDraw)
     target.display();
     BOOST_CHECK(target.getTexture().copyToImage().getPixel(px, py)
                 != sf::Color(244, 197, 66));
+}
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerMoveMessage)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+    const auto players = gameState.getPlayers();
+    BOOST_REQUIRE_GE(players.size(), 2);
+
+    layer.init();
+    gameState.setCurrentPlayer(players[1]);
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    const unsigned int px = 25;
+    const unsigned int py = static_cast<unsigned int>(210 + players.size() * 110 + 60);
+
+    target.clear();
+    layer.draw(target);
+    target.display();
+    BOOST_CHECK(target.getTexture().copyToImage().getPixel(px, py) != sf::Color(60, 20, 20));
+
+    layer.setMoveMessage("No ticket left for this transport");
+    target.clear();
+    layer.draw(target);
+    target.display();
+    BOOST_CHECK(target.getTexture().copyToImage().getPixel(px, py) == sf::Color(60, 20, 20));
 }
