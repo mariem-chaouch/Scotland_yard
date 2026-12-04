@@ -1,7 +1,9 @@
 #include "Scene.h"
 
 #include <iostream>
+#include <random>
 #include <string>
+#include <vector>
 
 #include "BoardLayer.h"
 #include "GameOverLayer.h"
@@ -14,6 +16,7 @@
 #include "engine/MoveCommand.h"
 #include "engine/DoubleMoveCommand.h"
 #include "engine/PassCommand.h"
+#include "engine/StartCommand.h"
 #include "state/MrX.h"
 
 namespace render {
@@ -30,7 +33,7 @@ namespace render {
             }
         }
 
-        // Police et bouton de l'écran « Next player »
+        // Police et bouton de l'écran de transition
         sf::Font sceneFont;
         bool sceneFontLoaded = false;
 
@@ -64,6 +67,28 @@ namespace render {
             if (color == "yellow") return "Yellow detective";
             return color + " detective";
         }
+
+        // Texte du gagnant quand la partie est finie
+        std::string winnerText(state::GameState& gameState)
+        {
+            int capturer = engine::Rules::getCapturer(gameState);
+            if (capturer >= 0)
+                return playerLabel(gameState.getPlayers()[capturer])
+                       + " caught Mister X! Detectives win.";
+            return "Mister X wins!";
+        }
+
+        // Nouvelle partie : moteur remis à zéro + nouveau tirage des stations de départ
+        void resetGame(engine::Engine& eng)
+        {
+            eng.init();
+            int nbPlayers = eng.getState().getPlayers().size();
+            std::vector<int> starts =
+                engine::Rules::drawStartStations(nbPlayers, std::random_device{}());
+            for (int i = 0; i < nbPlayers; i++)
+                eng.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+            eng.update();
+        }
     }
 
     Scene::Scene(engine::Engine& engine):
@@ -96,7 +121,7 @@ namespace render {
         }
 
         if (waitingNextPlayer)
-            drawNextPlayerScreen();          // écran de transition par-dessus le jeu
+            drawNextPlayerScreen();          // écran de transition ou de fin
 
         window.display();
     }
@@ -104,6 +129,27 @@ namespace render {
     void Scene::runScene()
     {
         initScene();
+
+        // Retour au menu principal avec une nouvelle partie prête
+        auto backToMenu = [this]()
+        {
+            for (auto& layer : layers)
+            {
+                if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
+                    gameState.removeObserver(observer);
+            }
+            layers.clear();
+            infoLayer = nullptr;
+            mode = MoveMode::NORMAL;
+            waitingNextPlayer = false;
+            statusMessage = "";
+
+            resetGame(engine);
+
+            layers.push_back(std::make_unique<MainMenuLayer>());
+            initScene();
+        };
+
         while (window.isOpen()) {
             sf::Event event;
 
@@ -123,11 +169,14 @@ namespace render {
                     window.setView(sf::View(visibleArea));
                 }
 
-                // Écran « Next player » : la touche Entrée passe au joueur suivant
+                // Touche Entrée : joueur suivant, ou retour au menu si la partie est finie
                 if (waitingNextPlayer && event.type == sf::Event::KeyPressed
                     && event.key.code == sf::Keyboard::Enter)
                 {
-                    waitingNextPlayer = false;
+                    if (engine::Rules::isGameOver(gameState))
+                        backToMenu();
+                    else
+                        waitingNextPlayer = false;
                     continue;
                 }
 
@@ -141,11 +190,16 @@ namespace render {
                     sf::Vector2f mouseWorld =
                         window.mapPixelToCoords(pixelPosition);
 
-                    // Écran « Next player » : seul le bouton réagit
+                    // Écran de transition : seul le bouton réagit
                     if (waitingNextPlayer)
                     {
                         if (isNextButtonClicked(mouseWorld))
-                            waitingNextPlayer = false;
+                        {
+                            if (engine::Rules::isGameOver(gameState))
+                                backToMenu();
+                            else
+                                waitingNextPlayer = false;
+                        }
                         continue;
                     }
 
@@ -183,7 +237,6 @@ namespace render {
                                 int selection = boardLayer->getTransportFromSelection(mouseWorld);
                                 if (selection != -1)
                                 {
-                                    // Un transport vient d'être choisi sur la roue de la station sélectionnée
                                     onTicketChosen(boardLayer->getSelectedStationId(),
                                                    ticketFromSelection(selection));
                                 }
@@ -220,7 +273,7 @@ namespace render {
         layers.push_back(std::move(playersLayer));
         layers.push_back(std::move(infoLayer));
 
-        this->infoLayer = infoLayerPtr;     // le membre de Scene
+        this->infoLayer = infoLayerPtr;
         mode = MoveMode::NORMAL;
         waitingNextPlayer = false;
 
@@ -291,7 +344,7 @@ namespace render {
         }
     }
 
-    // Après un coup accepté : les joueurs bloqués passent, puis écran « Next player »
+    // Après un coup accepté : les joueurs bloqués passent, puis écran de transition
     void Scene::afterMoveAccepted()
     {
         statusMessage = autoPass();
@@ -318,8 +371,6 @@ namespace render {
             std::cout << line << std::endl;
             message += line + "\n";
         }
-        if (engine::Rules::isGameOver(gameState))
-            message += "Game over!";
         return message;
     }
 
@@ -328,7 +379,7 @@ namespace render {
         return playerLabel(gameState.getCurrentPlayer());
     }
 
-    // Écran « End of turn » : cache le jeu et affiche le bouton « Next player »
+    // Écran entre deux tours, ou écran de fin de partie
     void Scene::drawNextPlayerScreen()
     {
         if (!sceneFontLoaded) {
@@ -340,6 +391,7 @@ namespace render {
         const sf::Vector2u size = window.getSize();
         const float centerX = size.x / 2.f;
         const float centerY = size.y / 2.f;
+        const bool over = engine::Rules::isGameOver(gameState);
 
         sf::RectangleShape overlay(sf::Vector2f(size.x, size.y));
         overlay.setFillColor(sf::Color(5, 16, 29, 235));
@@ -348,8 +400,16 @@ namespace render {
         if (!statusMessage.empty())
             window.draw(centeredText(statusMessage, 24, centerX, centerY - 170.f));
 
-        window.draw(centeredText("End of turn", 48, centerX, centerY - 90.f));
-        window.draw(centeredText(nextPlayerName() + "'s turn", 32, centerX, centerY - 20.f));
+        if (over)
+        {
+            window.draw(centeredText("Game over", 56, centerX, centerY - 90.f));
+            window.draw(centeredText(winnerText(gameState), 32, centerX, centerY - 20.f));
+        }
+        else
+        {
+            window.draw(centeredText("End of turn", 48, centerX, centerY - 90.f));
+            window.draw(centeredText(nextPlayerName() + "'s turn", 32, centerX, centerY - 20.f));
+        }
 
         sf::FloatRect bounds = nextButtonBounds(size);
         sf::RectangleShape button(sf::Vector2f(bounds.width, bounds.height));
@@ -359,7 +419,7 @@ namespace render {
         button.setOutlineColor(sf::Color::White);
         window.draw(button);
 
-        window.draw(centeredText("Next player", 30,
+        window.draw(centeredText(over ? "Main menu" : "Next player", 30,
                                  bounds.left + bounds.width / 2.f,
                                  bounds.top + bounds.height / 2.f));
         window.draw(centeredText("(or press Enter)", 18, centerX, bounds.top + bounds.height + 30.f));
