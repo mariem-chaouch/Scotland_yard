@@ -61,3 +61,81 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
   BOOST_CHECK(colorAtStation(1) == sf::Color::White);
   BOOST_CHECK(colorAtStation(5) == sf::Color::Magenta);
 }
+BOOST_AUTO_TEST_CASE(TestPlayersLayerUpdate)
+{
+  GameState gameState;
+
+  BoardLayer boardLayer(gameState.getBoard());
+
+  PlayersLayer playersLayer(gameState, boardLayer);
+
+  BOOST_CHECK_NO_THROW(playersLayer.update());
+}
+BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
+{
+  GameState gameState;
+
+  BoardLayer boardLayer(gameState.getBoard());
+
+  PlayersLayer playersLayer(gameState, boardLayer);
+
+  const auto players = gameState.getPlayers();
+
+  BOOST_REQUIRE_GE(players.size(), 2);
+
+  gameState.addObserver(&playersLayer);
+
+  BOOST_CHECK_NO_THROW(
+      gameState.setCurrentPlayer(players[1])
+  );
+
+  gameState.removeObserver(&playersLayer);
+
+  BOOST_CHECK(
+      gameState.getCurrentPlayer() == players[1]
+  );
+}
+BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
+{
+  GameState gameState;
+
+  BoardLayer boardLayer(gameState.getBoard());
+
+  boardLayer.init();
+
+  sf::RenderTexture target;
+  BOOST_REQUIRE(target.create(1920, 1080));
+
+  boardLayer.draw(target);
+
+  PlayersLayer playersLayer(gameState, boardLayer);
+
+  target.clear(sf::Color::Magenta);
+
+  playersLayer.drawPawn(
+      target,
+      100,
+      sf::Color::Blue
+  );
+
+  target.display();
+
+  const auto bounds = boardLayer.getMapBounds();
+
+  const auto position =
+      gameState.getBoard().getStation(100).getPosition();
+
+  const auto image = target.getTexture().copyToImage();
+
+  const unsigned int x = static_cast<unsigned int>(
+      bounds.left + position.x * bounds.width
+  );
+
+  const unsigned int y = static_cast<unsigned int>(
+      bounds.top + position.y * bounds.height
+  );
+
+  BOOST_CHECK(
+      image.getPixel(x, y) == sf::Color::Blue
+  );
+}

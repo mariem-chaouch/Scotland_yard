@@ -2,17 +2,68 @@
 #include <SFML/Graphics.hpp>
 #include <iostream>
 #include <algorithm>
+#include <cmath>        // std::sqrt, std::atan2
+#include <stdexcept>    // std::runtime_error, std::invalid_argument
 
 #define RADIUS 10.f
 
 using namespace std;
 
 namespace render {
+
     bool showSelection;
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
+    namespace {
+        void drawSector(sf::RenderTarget& target, sf::Vector2f center, float radius,
+                        float startDeg, float endDeg, sf::Color fill, const std::string& label)
+        {
+            const int steps = 20;
+            const float pi = 3.14159265f;
+            sf::ConvexShape shape(steps + 2);
+            shape.setPoint(0, center);
+            for (int i = 0; i <= steps; ++i)
+            {
+                const float deg = startDeg + (endDeg - startDeg) * i / steps;
+                const float rad = deg * pi / 180.f;
+                shape.setPoint(i + 1, {center.x + radius * std::sin(rad),
+                                       center.y - radius * std::cos(rad)});
+            }
+            shape.setFillColor(fill);
+            shape.setOutlineThickness(2.f);
+            shape.setOutlineColor(sf::Color::White);
+            target.draw(shape);
 
-    BoardLayer::BoardLayer(const state::Board& board) : board(board) {}
+            sf::Text text(label, stationFont, 14);
+            text.setFillColor(sf::Color::White);
+            const sf::FloatRect b = text.getLocalBounds();
+            text.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
+            const float mid = (startDeg + endDeg) / 2.f * pi / 180.f;
+            text.setPosition(center.x + radius * 0.6f * std::sin(mid),
+                             center.y - radius * 0.6f * std::cos(mid));
+            target.draw(text);
+        }
+    }
+
+    /*void fitMapToWindow(const sf::RenderTarget& target)
+    {
+
+    }*/
+
+    BoardLayer::BoardLayer(const state::Board& board)
+    : board(board), selectedStationId(-1), blackTicketEnabled(false)
+    {
+    }
+
+    void BoardLayer::setBlackTicketEnabled(bool enabled)
+    {
+        blackTicketEnabled = enabled;
+    }
+
+    int BoardLayer::getSelectedStationId() const
+    {
+        return selectedStationId;
+    }
 
     void BoardLayer::init()
     {
@@ -144,21 +195,29 @@ namespace render {
         {
             const float buttonSize = 120.f;
 
-            for (int i = 0; i < 3; ++i)
+            if (blackTicketEnabled)
             {
-                const sf::Vector2u textureSize = textures[i + 1]->getSize();
+                // Roue à 4 parts : taxi, métro, bus, noir
+                const float r = buttonSize / 2.f;
+                drawSector(target, selectionPosition, r,   0.f,  90.f, sf::Color(200, 160, 0), "Taxi");
+                drawSector(target, selectionPosition, r,  90.f, 180.f, sf::Color(180, 40, 40), "Metro");
+                drawSector(target, selectionPosition, r, 180.f, 270.f, sf::Color(40, 140, 60), "Bus");
+                drawSector(target, selectionPosition, r, 270.f, 360.f, sf::Color(30, 30, 30),  "Black");
+            }
+            else
+            {
+                for (int i = 0; i < 3; ++i)
+                {
+                    const sf::Vector2u textureSize = textures[i + 1]->getSize();
+                    const float scale = buttonSize / std::max(textureSize.x, textureSize.y);
 
-                const float scale = buttonSize /
-                    std::max(textureSize.x, textureSize.y);
-
-                sprites[i + 1].setScale(scale, scale);
-
-                sprites[i + 1].setPosition(
-                    selectionPosition.x - buttonSize/2,
-                    selectionPosition.y-buttonSize/2
-                );
-
-                target.draw(sprites[i + 1]);
+                    sprites[i + 1].setScale(scale, scale);
+                    sprites[i + 1].setPosition(
+                        selectionPosition.x - buttonSize / 2,
+                        selectionPosition.y - buttonSize / 2
+                    );
+                    target.draw(sprites[i + 1]);
+                }
             }
         }
     }
@@ -204,6 +263,7 @@ namespace render {
 
                 if (distance <= RADIUS)
                 {
+                    selectedStationId = id;
                     showSelectionAt({x, y});
                     return true;
                 }
@@ -215,6 +275,7 @@ namespace render {
         }
 
         hideSelection();
+        selectedStationId = -1;
         return false;
     }
 
@@ -242,16 +303,13 @@ namespace render {
         if (angle < 0)
             angle += 360.f;
 
+        const float sector = blackTicketEnabled ? 90.f : 120.f;
+        const int maxIndex = blackTicketEnabled ? 3 : 2;
+
         hideSelection();
 
-        // Determine the selected transport
-        if (angle >= 0.f && angle < 120.f)
-            return 0; // Taxi
-
-        if (angle >= 120.f && angle < 240.f)
-            return 1; // Train
-
-        return 2; // Bus
+        // 0 = taxi, 1 = métro, 2 = bus, 3 = noir (seulement si la roue en a 4)
+        return std::min(static_cast<int>(angle / sector), maxIndex);
 
     }
 }
