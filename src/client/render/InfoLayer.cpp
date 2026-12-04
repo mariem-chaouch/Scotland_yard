@@ -69,18 +69,6 @@ namespace render {
 
         if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
             throw std::runtime_error("Failed to load font");
-        /*
-        state::Player* currentplayer = gameState.getCurrentPlayer();
-        for (int i = 0; i < 4; ++i)
-        {
-            int nbTicket = currentplayer->getNbOfTickets(static_cast<state::Ticket>(i));
-            if (nbTicket != -1 && !(dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket)) {
-                //Ticket counters
-                sprites.emplace_back(*textures[5+i]);
-                texts.emplace_back(std::to_string(nbTicket), font, 22);
-                texts.back().setFillColor(sf::Color::White);
-            }
-        }*/
         update();
     }
 
@@ -160,31 +148,7 @@ namespace render {
 
             target.draw(sprites[i]);
         }
-        /*
-        const float START_X = 30.f;
-        const float START_Y = 30.f;
-        const float spacing = 55.f;
 
-
-        for (std::size_t i = 0; i < texts.size(); ++i)
-        {
-            const sf::Vector2u textureSize = textures[i + 1]->getSize();
-
-            const float scale = spriteSize / std::max(textureSize.x, textureSize.y);
-
-            sprites[24 + i].setScale(scale, scale);
-
-            sprites[24 + i].setPosition(
-                START_X,
-                START_Y + i * spacing
-            );
-            texts[i].setPosition(
-                START_X + 55.f,
-                START_Y + 10 + i * spacing
-            );
-            target.draw(sprites[24 + i]);
-            target.draw(texts[i]);
-        }*/
         // Current round panel
         sf::RectangleShape turnPanel({300.f, 100.f});
 
@@ -392,6 +356,29 @@ namespace render {
             buttonText.setPosition(button.left + 10.f, button.top + 6.f);
             target.draw(buttonText);
         }
+        if (!moveMessage.empty())
+        {
+            // Sous la boîte du coup double si c'est à Mister X, sinon juste sous les cartes
+            const float top = currentMrx ? y + 100.f : y;
+
+            sf::RectangleShape box({400.f, 80.f});
+            box.setPosition(START_X - 15.f, top);
+            box.setFillColor(sf::Color(60, 20, 20));
+            box.setOutlineThickness(1.5f);
+            box.setOutlineColor(sf::Color(220, 80, 80));
+            target.draw(box);
+
+            sf::Text title("MOVE IMPOSSIBLE", font, 18);
+            title.setStyle(sf::Text::Bold);
+            title.setFillColor(sf::Color(255, 140, 140));
+            title.setPosition(START_X, top + 8.f);
+            target.draw(title);
+
+            sf::Text reason(moveMessage, font, 14);
+            reason.setFillColor(sf::Color(241, 245, 249));
+            reason.setPosition(START_X, top + 40.f);
+            target.draw(reason);
+        }
 
     }
     void InfoLayer::update()
@@ -460,10 +447,7 @@ namespace render {
         }
     }
 
-    /*void InfoLayer::hideSelection()
-    {
-        showSelection = false;
-    }*/
+    void InfoLayer::setMoveMessage(std::string message) { moveMessage = message; }
 
     void InfoLayer::setDoubleMoveMessage(std::string message) { doubleMoveMessage = message; }
 

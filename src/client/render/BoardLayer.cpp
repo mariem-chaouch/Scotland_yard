@@ -93,12 +93,12 @@ namespace render {
         for (int i = 1; i <= 199; ++i) {
             const auto& station = board.getStation(i);
             const auto mask = station.getTransportMask();
-            cout<< "id " <<i << " " << board.getStation(i).getTransportMask() << endl;
+            //cout<< "id " <<i << " " << board.getStation(i).getTransportMask() << endl;
 
             if (mask & state::Train){
                 sprites.emplace_back(*textures[4]);
 
-                cout<< sprites.size() << endl;
+                //cout<< sprites.size() << endl;
                 continue;
             }if (mask & state::Bus) {
                 sprites.emplace_back(*textures[5]);
