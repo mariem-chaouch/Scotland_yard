@@ -63,7 +63,7 @@ namespace render {
 
     void BoardLayer::draw(sf::RenderTarget& target)
     {
-        const int mapYoffset = 70;
+        const int mapYoffset = 85;
         const sf::Vector2u textureSize = textures[0]->getSize();
         const sf::Vector2u windowSize = target.getSize();
 

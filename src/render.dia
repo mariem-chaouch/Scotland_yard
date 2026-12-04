@@ -1279,10 +1279,10 @@
             </dia:composite>
             <dia:composite type="umlparameter">
               <dia:attribute name="name">
-                <dia:string>#color#</dia:string>
+                <dia:string>#playerColor#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#sf::Color#</dia:string>
+                <dia:string>#const std::string&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
