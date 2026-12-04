@@ -1,5 +1,5 @@
 #include "InfoLayer.h"
-
+#include "engine/Rules.h"
 #include <iostream>
 #include <SFML/Graphics.hpp>
 
@@ -335,7 +335,63 @@ namespace render {
             buttonText.setPosition(button.left + 10.f, button.top + 6.f);
             target.draw(buttonText);
         }
+        // Mister X revelation notification
+        for (auto* player : gameState.getPlayers())
+        {
+            auto* mrx = dynamic_cast<state::MrX*>(player);
 
+            if (!mrx)
+                continue;
+
+            if (engine::Rules::isRevealTurn(gameState.getTurn()) &&
+                mrx->getLastKnownStationId() != state::MrX::NEVER_SEEN &&
+                gameState.getCurrentPlayer() != mrx)
+            {
+                const float notificationX = START_X - 15.f;
+                const float notificationY = y + 5.f;
+
+                // Notification background
+                sf::RectangleShape revealPanel({380.f, 115.f});
+
+                revealPanel.setPosition(notificationX, notificationY);
+                revealPanel.setFillColor(sf::Color(35, 52, 73));
+                revealPanel.setOutlineColor(sf::Color(244, 197, 66));
+                revealPanel.setOutlineThickness(2.f);
+
+                target.draw(revealPanel);
+
+                // Notification title
+                sf::Text revealTitle("MISTER X REVEALED!", font, 23);
+
+                revealTitle.setStyle(sf::Text::Bold);
+                revealTitle.setFillColor(sf::Color(244, 197, 66));
+                revealTitle.setPosition(
+                    notificationX + 15.f,
+                    notificationY + 10.f
+                );
+
+                target.draw(revealTitle);
+
+                // Last known station
+                sf::Text stationText(
+                    "Last known station: " +
+                    std::to_string(mrx->getLastKnownStationId()),
+                    font,
+                    20
+                );
+
+                stationText.setStyle(sf::Text::Bold);
+                stationText.setFillColor(sf::Color::White);
+                stationText.setPosition(
+                    notificationX + 15.f,
+                    notificationY + 48.f
+                );
+
+                target.draw(stationText);
+            }
+
+            break;
+        }
     }
     void InfoLayer::updateHistory()
     {
