@@ -103,88 +103,31 @@ namespace render {
         );
         target.draw(panel);
 
-        // Position the 24 ticket sprites
+        // Position and draw the 24 history sprites
         const float spriteSize = 45.f;
         const float spriteSpacing = 15.f;
 
-        // Carnet de Mister X : son vrai historique
-        std::vector<std::pair<int, state::Ticket>> history;
-        for (auto* player : gameState.getPlayers())
-        {
-            if (auto* mrX = dynamic_cast<state::MrX*>(player))
-            {
-                history = mrX->getHistory();
-                break;
-            }
-        }
         for (int i = 0; i < 24; ++i)
         {
-            std::size_t textureIndex = 0;
+            const sf::Vector2u textureSize =
+                sprites[i].getTexture()->getSize();
 
-            if (static_cast<std::size_t>(i) < history.size())
-            {
-                switch (history[i].second)
-                {
-                case state::Ticket::TaxiTicket:
-                    textureIndex = 1;
-                    break;
-
-                case state::Ticket::BusTicket:
-                    textureIndex = 2;
-                    break;
-
-                case state::Ticket::TrainTicket:
-                    textureIndex = 3;
-                    break;
-
-                case state::Ticket::BlackTicket:
-                    textureIndex = 4;
-                    break;
-                }
-            }
-            // Update the texture only if it has changed
-            if (sprites[i].getTexture() != textures[textureIndex].get())
-            {
-                sprites[i].setTexture(*textures[textureIndex], true);
-            }
-            const sf::Vector2u textureSize = sprites[i].getTexture()->getSize();
-
-            const float scale = spriteSize / std::max(textureSize.x, textureSize.y);
+            const float scale =
+                spriteSize /
+                std::max(textureSize.x, textureSize.y);
 
             sprites[i].setScale(scale, scale);
 
-            sprites[i].setPosition( windowSize.x + (i - 24) * (spriteSize + spriteSpacing),
+            sprites[i].setPosition(
+                windowSize.x +
+                    (i - 24) * (spriteSize + spriteSpacing),
                 windowSize.y - panelHeight +
                     (panelHeight - textureSize.y * scale) / 2.f
             );
 
             target.draw(sprites[i]);
         }
-        /*
-        const float START_X = 30.f;
-        const float START_Y = 30.f;
-        const float spacing = 55.f;
 
-
-        for (std::size_t i = 0; i < texts.size(); ++i)
-        {
-            const sf::Vector2u textureSize = textures[i + 1]->getSize();
-
-            const float scale = spriteSize / std::max(textureSize.x, textureSize.y);
-
-            sprites[24 + i].setScale(scale, scale);
-
-            sprites[24 + i].setPosition(
-                START_X,
-                START_Y + i * spacing
-            );
-            texts[i].setPosition(
-                START_X + 55.f,
-                START_Y + 10 + i * spacing
-            );
-            target.draw(sprites[24 + i]);
-            target.draw(texts[i]);
-        }*/
         // Current round panel
         sf::RectangleShape turnPanel({300.f, 100.f});
 
@@ -394,12 +337,61 @@ namespace render {
         }
 
     }
+    void InfoLayer::updateHistory()
+    {
+        std::vector<std::pair<int, state::Ticket>> history;
+
+        for (auto* player : gameState.getPlayers())
+        {
+            if (auto* mrx = dynamic_cast<state::MrX*>(player))
+            {
+                history = mrx->getHistory();
+                break;
+            }
+        }
+
+        for (std::size_t i = 0; i < 24; ++i)
+        {
+            std::size_t textureIndex = 0;
+
+            if (i < history.size())
+            {
+                switch (history[i].second)
+                {
+                case state::Ticket::TaxiTicket:
+                    textureIndex = 1;
+                    break;
+
+                case state::Ticket::BusTicket:
+                    textureIndex = 2;
+                    break;
+
+                case state::Ticket::TrainTicket:
+                    textureIndex = 3;
+                    break;
+
+                case state::Ticket::BlackTicket:
+                    textureIndex = 4;
+                    break;
+                }
+            }
+
+            if (sprites[i].getTexture() !=
+                textures[textureIndex].get())
+            {
+                sprites[i].setTexture(
+                    *textures[textureIndex], true
+                );
+            }
+        }
+    }
     void InfoLayer::update()
     {
         // Make sure init() has loaded the textures
         if (textures.size() < 10 || sprites.size() < 24)
             return;
 
+        updateHistory();
         // Keep Mr X's 24 history sprites
         sprites.resize(24);
 
