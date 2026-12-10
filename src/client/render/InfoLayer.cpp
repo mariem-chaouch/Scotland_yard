@@ -214,6 +214,10 @@ namespace render {
 
 
     void InfoLayer::drawPlayersInfo(sf::RenderTarget& target) {
+        // update() clears this cache after a state notification. Rebuild only
+        // when invalidated; otherwise reuse the already prepared text objects.
+        const bool rebuildTextCache = texts.empty();
+        std::size_t textIndex = 0;
         // Players' ticket display
         sf::Text title("PLAYERS & TICKETS", font, 24);
         title.setStyle(sf::Text::Bold);
@@ -222,7 +226,6 @@ namespace render {
         target.draw(title);
 
         std::size_t spriteIndex = 24;
-        std::size_t textIndex = 0;
 
         float y = INFO_START_Y;
 
@@ -260,14 +263,13 @@ namespace render {
             if (isCurrentPlayer)
                 playerName = "> " + playerName;
 
-            texts.emplace_back(playerName, font, 20);
-            texts.back().setStyle(sf::Text::Bold);
-            texts.back().setFillColor(isCurrentPlayer ? sf::Color::Yellow: sf::Color::White);
-
-            texts.back().setPosition(INFO_START_X + INFO_PADDING, y + INFO_PADDING );
-            target.draw(texts.back());
-
-            //++textIndex;
+            if (rebuildTextCache) {
+                texts.emplace_back(playerName, font, 20);
+                texts.back().setStyle(sf::Text::Bold);
+                texts.back().setFillColor(isCurrentPlayer ? sf::Color::Yellow: sf::Color::White);
+                texts.back().setPosition(INFO_START_X + INFO_PADDING, y + INFO_PADDING);
+            }
+            target.draw(texts[textIndex++]);
 
             float x = INFO_START_X + INFO_PADDING;
 
@@ -285,9 +287,11 @@ namespace render {
                 if (nbTicket == -1 || (dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket))
                     continue;
 
-                texts.emplace_back(std::to_string(nbTicket), font, 20);
-                texts.back().setStyle(sf::Text::Bold);
-                texts.back().setFillColor(sf::Color(241, 245, 249));
+                if (rebuildTextCache) {
+                    texts.emplace_back(std::to_string(nbTicket), font, 20);
+                    texts.back().setStyle(sf::Text::Bold);
+                    texts.back().setFillColor(sf::Color(241, 245, 249));
+                }
 
                 setOriginToCenter(sprites[spriteIndex], false);
                 sprites[spriteIndex].setPosition(
@@ -296,14 +300,14 @@ namespace render {
                 );
 
                 // Position ticket counter
-                setOriginToCenter(texts.back(),false);
-                texts.back().setPosition(
-                    x + TICKET_COUNT_OFFSET_X,
-                    y + TICKET_OFFSET_Y
-                    );
+                if (rebuildTextCache) {
+                    setOriginToCenter(texts.back(),false);
+                    texts.back().setPosition(x + TICKET_COUNT_OFFSET_X,
+                                             y + TICKET_OFFSET_Y);
+                }
 
                 target.draw(sprites[spriteIndex]);
-                target.draw(texts.back());
+                target.draw(texts[textIndex++]);
 
                 x += sprites[spriteIndex].getTexture()->getSize().x + TICKET_SPACING_X;
 
@@ -314,18 +318,22 @@ namespace render {
 
             if (auto* mrx = dynamic_cast<state::MrX*>(player))
             {
-                texts.emplace_back(std::to_string(mrx->getNbDoubleTicket()), font, 20);
-                texts.back().setStyle(sf::Text::Bold);
-                texts.back().setFillColor(sf::Color(241, 245, 249));
+                if (rebuildTextCache) {
+                    texts.emplace_back(std::to_string(mrx->getNbDoubleTicket()), font, 20);
+                    texts.back().setStyle(sf::Text::Bold);
+                    texts.back().setFillColor(sf::Color(241, 245, 249));
+                }
 
                 setOriginToCenter(sprites[spriteIndex], false);
                 sprites[spriteIndex].setPosition(x, y + TICKET_OFFSET_Y);
 
-                setOriginToCenter(texts.back(),false);
-                texts.back().setPosition(x + TICKET_COUNT_OFFSET_X, y + TICKET_OFFSET_Y);
+                if (rebuildTextCache) {
+                    setOriginToCenter(texts.back(),false);
+                    texts.back().setPosition(x + TICKET_COUNT_OFFSET_X, y + TICKET_OFFSET_Y);
+                }
 
                 target.draw(sprites[spriteIndex]);
-                target.draw(texts.back());
+                target.draw(texts[textIndex++]);
 
                 ++spriteIndex;
                 //++textIndex;
@@ -392,7 +400,9 @@ namespace render {
     }
     void InfoLayer::update()
     {
-
+        // drawPlayersInfo() rebuilds labels and ticket counts from GameState.
+        // Drop the previous text snapshot as soon as the state changes.
+        texts.clear();
     }
 
     void InfoLayer::setDoubleMoveMessage(std::string message) { doubleMoveMessage = message; }

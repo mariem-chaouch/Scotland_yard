@@ -10,6 +10,7 @@
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
+#include "TransportSelection.h"
 #include "engine/Rules.h"
 #include "state/Observer.h"
 #include "engine/Engine.h"
@@ -21,18 +22,6 @@
 
 namespace render {
     namespace {
-        // getTransportFromSelection renvoie 0 = taxi, 1 = black, 2 = bus, 3 = Train
-        state::Ticket ticketFromSelection(int selection)
-        {
-            switch (selection)
-            {
-                case 0:  return state::TaxiTicket;
-                case 1:  return state::BlackTicket;
-                case 3:  return state::TrainTicket;
-                default: return state::BusTicket;
-            }
-        }
-
         // Nouvelle partie : moteur remis à zéro + nouveau tirage des stations de départ
         void resetGame(engine::Engine& eng)
         {
@@ -218,8 +207,11 @@ namespace render {
                                 int selection = boardLayer->getTransportFromSelection(mouseWorld);
                                 if (selection != -1)
                                 {
-                                    onTicketChosen(boardLayer->getSelectedStationId(),
-                                                   ticketFromSelection(selection));
+                                    const bool isMrX = dynamic_cast<state::MrX*>(
+                                        gameState.getCurrentPlayer()) != nullptr;
+                                    const auto ticket = ticketForWheelSector(selection, isMrX);
+                                    if (ticket)
+                                        onTicketChosen(boardLayer->getSelectedStationId(), *ticket);
                                 }
                                 else if (boardLayer->selectStationAt(mouseWorld))
                                 {
@@ -244,6 +236,10 @@ namespace render {
         }
 
         layers.clear();
+
+        // The engine starts in turn 0, which is reserved for placement.
+        // Complete the placements before allowing normal moves.
+        resetGame(engine);
 
         auto boardLayer = std::make_unique<BoardLayer>(gameState);
         BoardLayer* boardLayerPtr = boardLayer.get();

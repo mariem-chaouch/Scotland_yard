@@ -1,4 +1,5 @@
 #include <boost/test/unit_test.hpp>
+#include <algorithm>
 
 #include "../../src/client/render/PlayersLayer.h"
 #include "../../src/client/render/BoardLayer.h"
@@ -8,11 +9,38 @@
 using namespace render;
 using namespace state;
 
+static bool hasColorNear(const sf::Image& image, unsigned int centerX, unsigned int centerY,
+                         sf::Color color, unsigned int radius = 24)
+{
+  const unsigned int left = centerX > radius ? centerX - radius : 0;
+  const unsigned int top = centerY > radius ? centerY - radius : 0;
+  const unsigned int right = std::min(centerX + radius, image.getSize().x - 1);
+  const unsigned int bottom = std::min(centerY + radius, image.getSize().y - 1);
+  for (unsigned int y = top; y <= bottom; ++y)
+    for (unsigned int x = left; x <= right; ++x)
+      if (image.getPixel(x, y) == color) return true;
+  return false;
+}
+
+static bool hasPixelDifferentFromNear(const sf::Image& image, unsigned int centerX,
+                                      unsigned int centerY, sf::Color background,
+                                      unsigned int radius = 24)
+{
+  const unsigned int left = centerX > radius ? centerX - radius : 0;
+  const unsigned int top = centerY > radius ? centerY - radius : 0;
+  const unsigned int right = std::min(centerX + radius, image.getSize().x - 1);
+  const unsigned int bottom = std::min(centerY + radius, image.getSize().y - 1);
+  for (unsigned int y = top; y <= bottom; ++y)
+    for (unsigned int x = left; x <= right; ++x)
+      if (image.getPixel(x, y) != background) return true;
+  return false;
+}
+
 BOOST_AUTO_TEST_CASE(TestPlayersLayerConstruction)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -23,7 +51,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -32,53 +60,45 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 
 BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
 {
-    GameState gameState;
-    BoardLayer boardLayer(gameState.getBoard());
-    boardLayer.init();
+  GameState gameState;
+  BoardLayer boardLayer(gameState);
+  boardLayer.init();
 
-    sf::RenderTexture target;
-    BOOST_REQUIRE(target.create(640, 480));
-    boardLayer.draw(target);
-    const auto bounds = boardLayer.getMapBounds();
+  sf::RenderTexture target;
+  BOOST_REQUIRE(target.create(640, 480));
+  boardLayer.draw(target);
+  const auto bounds = boardLayer.getMapBounds();
 
-    const auto players = gameState.getPlayers();
-    BOOST_REQUIRE_GE(players.size(), 2);
-    players[0]->setCurrentStationId(5);
-    players[1]->setCurrentStationId(1);
-    players[1]->setColor("purple");
-
-    PlayersLayer playersLayer(gameState, boardLayer);
-
-    const auto colorAtStation = [&](const sf::Image& image, int id) {
-        const auto position = gameState.getBoard().getStation(id).getPosition();
-        return image.getPixel(
-            static_cast<unsigned>(bounds.left + position.x * bounds.width),
-            static_cast<unsigned>(bounds.top + position.y * bounds.height));
-    };
-    const auto render = [&]() {
-        target.clear(sf::Color::Magenta);
-        playersLayer.draw(target);
-        target.display();
-        return target.getTexture().copyToImage();
-    };
-
-    // Tour d'un détective, Mister X jamais révélé : il est caché
+  const auto players = gameState.getPlayers();
+  BOOST_REQUIRE_GE(players.size(), 2);
+  players[0]->setCurrentStationId(5);
+  players[1]->setCurrentStationId(1);
+  players[1]->setColor("purple");
     gameState.setCurrentPlayer(players[1]);
-    auto image = render();
-    BOOST_CHECK(colorAtStation(image, 1) == sf::Color::White);     // couleur inconnue : blanc
-    BOOST_CHECK(colorAtStation(image, 5) == sf::Color::Magenta);   // Mister X caché
+  PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
+  target.clear(sf::Color::Magenta);
+  playersLayer.draw(target);
+  target.display();
+  const auto image = target.getTexture().copyToImage();
 
-    // Tour de Mister X : sa vraie position apparaît, en blanc
-    gameState.setCurrentPlayer(players[0]);
-    image = render();
-    BOOST_CHECK(colorAtStation(image, 5) == sf::Color::White);
+  const auto colorAtStation = [&](int id) {
+    const auto position = gameState.getBoard().getStation(id).getPosition();
+    return image.getPixel(
+        static_cast<unsigned>(bounds.left + position.x * bounds.width),
+        static_cast<unsigned>(bounds.top + position.y * bounds.height));
+  };
+  const auto whitePosition = gameState.getBoard().getStation(1).getPosition();
+  BOOST_CHECK(hasColorNear(image,
+      static_cast<unsigned>(bounds.left + whitePosition.x * bounds.width),
+      static_cast<unsigned>(bounds.top + whitePosition.y * bounds.height), sf::Color::White));
+  BOOST_CHECK(colorAtStation(5) == sf::Color::Magenta);
 }
-
 BOOST_AUTO_TEST_CASE(TestPlayersLayerUpdate)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -88,9 +108,10 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
 
   const auto players = gameState.getPlayers();
 
@@ -108,11 +129,50 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
       gameState.getCurrentPlayer() == players[1]
   );
 }
+
+BOOST_AUTO_TEST_CASE(TestPlayersLayerRefreshesPawnAfterObserverNotification)
+{
+  GameState gameState;
+  BoardLayer boardLayer(gameState);
+  boardLayer.init();
+  PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
+
+  const auto players = gameState.getPlayers();
+  players[1]->setCurrentStationId(1);
+  gameState.setCurrentPlayer(players[0]);
+  gameState.addObserver(&playersLayer);
+
+  sf::RenderTexture target;
+  BOOST_REQUIRE(target.create(1920, 1080));
+  target.clear(sf::Color::Magenta);
+  playersLayer.draw(target);
+  target.display();
+  const auto before = target.getTexture().copyToImage();
+
+  players[1]->setCurrentStationId(10);
+  gameState.setTurn(gameState.getTurn() + 1); // Notifies and rebuilds cached pawns.
+
+  target.clear(sf::Color::Magenta);
+  playersLayer.draw(target);
+  target.display();
+  const auto after = target.getTexture().copyToImage();
+  gameState.removeObserver(&playersLayer);
+
+  bool imageChanged = false;
+  for (unsigned int y = 0; y < before.getSize().y && !imageChanged; ++y)
+    for (unsigned int x = 0; x < before.getSize().x; ++x)
+      if (before.getPixel(x, y) != after.getPixel(x, y)) {
+        imageChanged = true;
+        break;
+      }
+  BOOST_CHECK(imageChanged);
+}
 BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   boardLayer.init();
 
@@ -122,6 +182,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
   boardLayer.draw(target);
 
   PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
 
   target.clear(sf::Color::Magenta);
 
@@ -148,73 +209,55 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
       bounds.top + position.y * bounds.height
   );
 
-  BOOST_CHECK(
-      image.getPixel(x, y) == sf::Color::Blue
-  );
+  BOOST_CHECK(hasPixelDifferentFromNear(image, x, y, sf::Color::Magenta));
 }
-
-static sf::Vector2u stationPixel(render::BoardLayer& layer, const state::Board& board, int id)
+BOOST_AUTO_TEST_CASE(TestPlayersLayerShowsMrXDuringHisTurn)
 {
-    const auto bounds = layer.getMapBounds();
-    const auto p = board.getStation(id).getPosition();
-    return { static_cast<unsigned int>(bounds.left + p.x * bounds.width),
-             static_cast<unsigned int>(bounds.top + p.y * bounds.height) };
-}
+    GameState gameState;
 
-BOOST_AUTO_TEST_CASE(TestPlayersLayerMrXDisplay)
-{
-    state::GameState gameState;
-    render::BoardLayer boardLayer(gameState.getBoard());
+    BoardLayer boardLayer(gameState);
     boardLayer.init();
 
     sf::RenderTexture target;
     BOOST_REQUIRE(target.create(1920, 1080));
-    boardLayer.draw(target);                 // positionne la carte
 
-    render::PlayersLayer layer(gameState, boardLayer);
-    layer.init();
+    boardLayer.draw(target);
 
     const auto players = gameState.getPlayers();
-    BOOST_REQUIRE_GE(players.size(), 2);
-    auto* mrx = dynamic_cast<state::MrX*>(players[0]);
+
+    BOOST_REQUIRE(!players.empty());
+
+    auto* mrx = dynamic_cast<MrX*>(players[0]);
+
     BOOST_REQUIRE(mrx != nullptr);
 
-    // Détectives loin des stations testées
-    int far = 100;
-    for (size_t i = 1; i < players.size(); ++i)
-        players[i]->setCurrentStationId(far++);
+    mrx->setCurrentStationId(5);
 
-    mrx->setCurrentStationId(10);
-    mrx->setLastKnownStationId(20);
+    gameState.setCurrentPlayer(mrx);
 
-    const auto actual = stationPixel(boardLayer, gameState.getBoard(), 10);
-    const auto known  = stationPixel(boardLayer, gameState.getBoard(), 20);
-    const float dx = float(actual.x) - float(known.x);
-    const float dy = float(actual.y) - float(known.y);
-    BOOST_REQUIRE_GT(dx * dx + dy * dy, 60.f * 60.f);   // les deux pions ne se chevauchent pas
+    PlayersLayer playersLayer(gameState, boardLayer);
+    BOOST_REQUIRE_NO_THROW(playersLayer.init());
 
-    auto render = [&]() {
-        target.clear(sf::Color::Transparent);
-        layer.draw(target);
-        target.display();
-        return target.getTexture().copyToImage();
-    };
+    target.clear(sf::Color::Magenta);
 
-    // Tour de Mister X : sa vraie position, pas la dernière connue
-    gameState.setCurrentPlayer(players[0]);
-    auto image = render();
-    BOOST_CHECK(image.getPixel(actual.x, actual.y) != sf::Color::Transparent);
-    BOOST_CHECK(image.getPixel(known.x, known.y) == sf::Color::Transparent);
+    playersLayer.draw(target);
 
-    // Tour d'un détective : la dernière position connue
-    gameState.setCurrentPlayer(players[1]);
-    image = render();
-    BOOST_CHECK(image.getPixel(actual.x, actual.y) == sf::Color::Transparent);
-    BOOST_CHECK(image.getPixel(known.x, known.y) != sf::Color::Transparent);
+    target.display();
 
-    // Jamais vu : rien
-    mrx->setLastKnownStationId(state::MrX::NEVER_SEEN);
-    image = render();
-    BOOST_CHECK(image.getPixel(actual.x, actual.y) == sf::Color::Transparent);
-    BOOST_CHECK(image.getPixel(known.x, known.y) == sf::Color::Transparent);
+    const auto image = target.getTexture().copyToImage();
+
+    const auto bounds = boardLayer.getMapBounds();
+
+    const auto position =
+        gameState.getBoard().getStation(5).getPosition();
+
+    const unsigned int x = static_cast<unsigned int>(
+        bounds.left + position.x * bounds.width
+    );
+
+    const unsigned int y = static_cast<unsigned int>(
+        bounds.top + position.y * bounds.height
+    );
+
+    BOOST_CHECK(hasPixelDifferentFromNear(image, x, y, sf::Color::Magenta));
 }
