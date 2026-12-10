@@ -4,6 +4,7 @@
 
 #include "../../src/client/render/BoardLayer.h"
 #include "../../src/shared/state/Board.h"
+#include "state/GameState.h"
 
 using namespace render;
 using namespace state;
@@ -140,4 +141,83 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
         }),
         2
     );
+}
+
+static sf::Vector2f stationPixel(render::BoardLayer& layer, const state::Board& board, int id)
+{
+    const auto bounds = layer.getMapBounds();
+    const auto p = board.getStation(id).getPosition();
+    return { bounds.left + p.x * bounds.width, bounds.top + p.y * bounds.height };
+}
+
+// La carte n'a une position qu'après un draw
+static void prepare(render::BoardLayer& layer, sf::RenderTexture& target)
+{
+    BOOST_REQUIRE_NO_THROW(layer.init());
+    BOOST_REQUIRE(target.create(1920, 1080));
+    layer.draw(target);
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerSelectedStationId)
+{
+    state::GameState gameState;
+    render::BoardLayer layer(gameState.getBoard());
+    sf::RenderTexture target;
+    prepare(layer, target);
+
+    BOOST_CHECK_EQUAL(layer.getSelectedStationId(), -1);
+
+    BOOST_CHECK(layer.selectStationAt(stationPixel(layer, gameState.getBoard(), 10)));
+    BOOST_CHECK_EQUAL(layer.getSelectedStationId(), 10);
+
+    // Clic dans le vide : la sélection est effacée
+    BOOST_CHECK(!layer.selectStationAt({-100.f, -100.f}));
+    BOOST_CHECK_EQUAL(layer.getSelectedStationId(), -1);
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerWheelWithBlackTicket)
+{
+    state::GameState gameState;
+    render::BoardLayer layer(gameState.getBoard());
+    sf::RenderTexture target;
+    prepare(layer, target);
+    layer.setBlackTicketEnabled(true);
+
+    const sf::Vector2f c = stationPixel(layer, gameState.getBoard(), 10);
+
+    // Roue à 4 parts, en partant du haut, dans le sens horaire
+    const sf::Vector2f offsets[4] = { {20, -20}, {20, 20}, {-20, 20}, {-20, -20} };
+    for (int expected = 0; expected < 4; ++expected)
+    {
+        BOOST_REQUIRE(layer.selectStationAt(c));
+        BOOST_CHECK_EQUAL(layer.getTransportFromSelection(c + offsets[expected]), expected);
+    }
+
+    // Clic hors de la roue
+    BOOST_REQUIRE(layer.selectStationAt(c));
+    BOOST_CHECK_EQUAL(layer.getTransportFromSelection(c + sf::Vector2f(200.f, 0.f)), -1);
+
+    // La roue est dessinée sans erreur
+    BOOST_CHECK_NO_THROW(layer.draw(target));
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerWheelWithoutBlackTicket)
+{
+    state::GameState gameState;
+    render::BoardLayer layer(gameState.getBoard());
+    sf::RenderTexture target;
+    prepare(layer, target);
+    layer.setBlackTicketEnabled(false);
+
+    const sf::Vector2f c = stationPixel(layer, gameState.getBoard(), 10);
+
+    // Roue à 3 parts : 0, 1, 2, jamais 3
+    const sf::Vector2f offsets[3] = { {20, -20}, {0, 20}, {-20, -20} };
+    for (int expected = 0; expected < 3; ++expected)
+    {
+        BOOST_REQUIRE(layer.selectStationAt(c));
+        BOOST_CHECK_EQUAL(layer.getTransportFromSelection(c + offsets[expected]), expected);
+    }
+
+    BOOST_CHECK_NO_THROW(layer.draw(target));
 }

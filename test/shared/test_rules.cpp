@@ -315,3 +315,48 @@ BOOST_AUTO_TEST_CASE(TestStartStationsDeck)
   for (int s : a)
     BOOST_CHECK(std::find(all.begin(), all.end(), s) != all.end());
 }
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveWithTwoBlackTickets)
+{
+  Engine engine;
+  placePlayers(engine);                                   // Mister X en 50, 5 noirs
+  GameState& game = engine.getState();
+  MrX* mrx = dynamic_cast<MrX*>(game.getPlayers()[0]);
+  BOOST_REQUIRE(mrx != nullptr);
+
+  BOOST_CHECK(Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, BlackTicket));
+
+  // Limite : exactement 2 noirs restants
+  for (int i = 0; i < 20 && mrx->getNbOfTickets(BlackTicket) > 2; i++)
+    mrx->useTransportTicket(BlackTicket);
+  BOOST_REQUIRE_EQUAL(mrx->getNbOfTickets(BlackTicket), 2);
+  BOOST_CHECK(Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, BlackTicket));
+
+  mrx->useTransportTicket(BlackTicket);                   // il n'en reste qu'un
+  BOOST_CHECK(!Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, BlackTicket));
+  // un noir et un taxi restent possibles
+  BOOST_CHECK(Rules::isLegalDoubleMove(game, 0, 49, BlackTicket, 66, TaxiTicket));
+}
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveBackToStartStation)
+{
+  Engine engine;
+  placePlayers(engine);
+  GameState& game = engine.getState();
+  game.setStationTaken(50, false);                        // Mister X ne marque pas sa case (StartCommand)
+
+  // A -> B -> A est autorisé par les règles du jeu
+  BOOST_CHECK(Rules::isLegalDoubleMove(game, 0, 49, TaxiTicket, 50, TaxiTicket));
+}
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveTurnLimit)
+{
+  Engine engine;
+  placePlayers(engine);
+  GameState& game = engine.getState();
+
+  game.setTurn(23);
+  BOOST_CHECK(Rules::isLegalDoubleMove(game, 0, 49, TaxiTicket, 66, TaxiTicket));
+  game.setTurn(24);                                       // dernier tour : interdit
+  BOOST_CHECK(!Rules::isLegalDoubleMove(game, 0, 49, TaxiTicket, 66, TaxiTicket));
+}
