@@ -177,6 +177,42 @@ namespace render {
         target.draw(currentPlayerText);
     }
 
+    void InfoLayer::setMoveMessage(std::string message) {
+        moveMessage = message;
+    }
+
+    void InfoLayer::drawMoveMessage(sf::RenderTarget &target) {
+        if (moveMessage.empty())
+            return;
+
+        int nbPlayers = 0;
+        for (auto* p : gameState.getPlayers())
+            if (p) ++nbPlayers;
+
+        // Sous la carte double move (y = INFO_START_Y + nbPlayers * PLAYER_SPACING)
+        const float x = INFO_START_X;
+        const float y = INFO_START_Y + nbPlayers * PLAYER_SPACING + CARD_SIZE.y + 10.f;
+
+        sf::RectangleShape box({CARD_SIZE.x, 70.f});
+        box.setPosition(x, y);
+        box.setFillColor(sf::Color(60, 20, 20));
+        box.setOutlineThickness(1.5f);
+        box.setOutlineColor(sf::Color(220, 70, 70));
+        target.draw(box);
+
+        sf::Text title("INVALID MOVE", font, 16);
+        title.setStyle(sf::Text::Bold);
+        title.setFillColor(sf::Color(255, 120, 120));
+        title.setPosition(x + INFO_PADDING, y + 6.f);
+        target.draw(title);
+
+        sf::Text msg(moveMessage, font, 15);
+        msg.setFillColor(sf::Color::White);
+        msg.setPosition(x + INFO_PADDING, y + 34.f);
+        target.draw(msg);
+    }
+
+
     void InfoLayer::drawPlayersInfo(sf::RenderTarget& target) {
         // Players' ticket display
         sf::Text title("PLAYERS & TICKETS", font, 24);
@@ -351,7 +387,7 @@ namespace render {
         drawRoundInfo(target);
         drawPlayersInfo(target);
         drawDoubleMove(target);
-
+        drawMoveMessage(target);
         drawHistory(target);
     }
     void InfoLayer::update()
