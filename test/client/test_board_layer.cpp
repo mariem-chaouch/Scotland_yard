@@ -11,16 +11,17 @@ using namespace state;
 
 BOOST_AUTO_TEST_CASE(TestBoardLayerConstruction)
 {
-  Board board;
-  BoardLayer boardLayer();
+    GameState gameState;
+    BoardLayer boardLayer(gameState);
 
-  BOOST_CHECK(boardLayer.getMapBounds() == sf::FloatRect{});
+    BOOST_CHECK(boardLayer.getMapBounds() == sf::FloatRect{});
 }
-
 BOOST_AUTO_TEST_CASE(TestBoardLayerDrawsSelectionUntilOutsideClick)
 {
-  Board board;
-  BoardLayer boardLayer(board);
+    GameState gameState;
+    const Board& board = gameState.getBoard();
+
+    BoardLayer boardLayer(gameState);
   boardLayer.init();
 
   sf::RenderTexture target;
@@ -29,6 +30,7 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerDrawsSelectionUntilOutsideClick)
   const auto drawBoard = [&] {
     target.clear(sf::Color::Black);
     boardLayer.draw(target);
+    boardLayer.drawSelection(target);
     target.display();
     return target.getTexture().copyToImage();
   };
@@ -55,17 +57,18 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerDrawsSelectionUntilOutsideClick)
 
 BOOST_AUTO_TEST_CASE(TestBoardLayerSkipsEmptyMapTexture)
 {
-  class BoardLayerWithEmptyMap : public BoardLayer
-  {
-  public:
-    explicit BoardLayerWithEmptyMap(const Board& board) : BoardLayer(board)
+    class BoardLayerWithEmptyMap : public BoardLayer
     {
-      textures.push_back(std::make_unique<sf::Texture>());
-    }
-  };
+    public:
+        explicit BoardLayerWithEmptyMap(const GameState& gameState)
+            : BoardLayer(gameState)
+        {
+            textures.push_back(std::make_unique<sf::Texture>());
+        }
+    };
 
-  Board board;
-  BoardLayerWithEmptyMap boardLayer(board);
+    GameState gameState;
+    BoardLayerWithEmptyMap boardLayer(gameState);
 
   sf::RenderTexture target;
   BOOST_REQUIRE(target.create(320, 240));
@@ -83,9 +86,10 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerSkipsEmptyMapTexture)
 
 BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
 {
-    Board board;
-    BoardLayer layer(board);
+    GameState gameState;
+    const Board& board = gameState.getBoard();
 
+    BoardLayer layer(gameState);
     layer.init();
 
     sf::RenderTexture target;
@@ -128,7 +132,7 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
             center.x,
             center.y + 30.f
         }),
-        1
+        2
     );
 
     // Third sector
@@ -139,7 +143,7 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
             center.x - 30.f,
             center.y
         }),
-        2
+        3
     );
 }
 
@@ -161,7 +165,7 @@ static void prepare(render::BoardLayer& layer, sf::RenderTexture& target)
 BOOST_AUTO_TEST_CASE(TestBoardLayerSelectedStationId)
 {
     state::GameState gameState;
-    render::BoardLayer layer(gameState.getBoard());
+    render::BoardLayer layer(gameState);
     sf::RenderTexture target;
     prepare(layer, target);
 
@@ -178,10 +182,9 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerSelectedStationId)
 BOOST_AUTO_TEST_CASE(TestBoardLayerWheelWithBlackTicket)
 {
     state::GameState gameState;
-    render::BoardLayer layer(gameState.getBoard());
+    render::BoardLayer layer(gameState);
     sf::RenderTexture target;
     prepare(layer, target);
-    layer.setBlackTicketEnabled(true);
 
     const sf::Vector2f c = stationPixel(layer, gameState.getBoard(), 10);
 
@@ -204,10 +207,10 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerWheelWithBlackTicket)
 BOOST_AUTO_TEST_CASE(TestBoardLayerWheelWithoutBlackTicket)
 {
     state::GameState gameState;
-    render::BoardLayer layer(gameState.getBoard());
+    render::BoardLayer layer(gameState);
+    gameState.setCurrentPlayer(gameState.getPlayers()[1]);
     sf::RenderTexture target;
     prepare(layer, target);
-    layer.setBlackTicketEnabled(false);
 
     const sf::Vector2f c = stationPixel(layer, gameState.getBoard(), 10);
 

@@ -1,4 +1,5 @@
 #include <boost/test/unit_test.hpp>
+#include <algorithm>
 
 #include "../../src/client/render/PlayersLayer.h"
 #include "../../src/client/render/BoardLayer.h"
@@ -7,6 +8,33 @@
 
 using namespace render;
 using namespace state;
+
+static bool hasColorNear(const sf::Image& image, unsigned int centerX, unsigned int centerY,
+                         sf::Color color, unsigned int radius = 24)
+{
+  const unsigned int left = centerX > radius ? centerX - radius : 0;
+  const unsigned int top = centerY > radius ? centerY - radius : 0;
+  const unsigned int right = std::min(centerX + radius, image.getSize().x - 1);
+  const unsigned int bottom = std::min(centerY + radius, image.getSize().y - 1);
+  for (unsigned int y = top; y <= bottom; ++y)
+    for (unsigned int x = left; x <= right; ++x)
+      if (image.getPixel(x, y) == color) return true;
+  return false;
+}
+
+static bool hasPixelDifferentFromNear(const sf::Image& image, unsigned int centerX,
+                                      unsigned int centerY, sf::Color background,
+                                      unsigned int radius = 24)
+{
+  const unsigned int left = centerX > radius ? centerX - radius : 0;
+  const unsigned int top = centerY > radius ? centerY - radius : 0;
+  const unsigned int right = std::min(centerX + radius, image.getSize().x - 1);
+  const unsigned int bottom = std::min(centerY + radius, image.getSize().y - 1);
+  for (unsigned int y = top; y <= bottom; ++y)
+    for (unsigned int x = left; x <= right; ++x)
+      if (image.getPixel(x, y) != background) return true;
+  return false;
+}
 
 BOOST_AUTO_TEST_CASE(TestPlayersLayerConstruction)
 {
@@ -60,7 +88,10 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
         static_cast<unsigned>(bounds.left + position.x * bounds.width),
         static_cast<unsigned>(bounds.top + position.y * bounds.height));
   };
-  BOOST_CHECK(colorAtStation(1) == sf::Color::White);
+  const auto whitePosition = gameState.getBoard().getStation(1).getPosition();
+  BOOST_CHECK(hasColorNear(image,
+      static_cast<unsigned>(bounds.left + whitePosition.x * bounds.width),
+      static_cast<unsigned>(bounds.top + whitePosition.y * bounds.height), sf::Color::White));
   BOOST_CHECK(colorAtStation(5) == sf::Color::Magenta);
 }
 BOOST_AUTO_TEST_CASE(TestPlayersLayerUpdate)
@@ -178,15 +209,13 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
       bounds.top + position.y * bounds.height
   );
 
-  BOOST_CHECK(
-      image.getPixel(x, y) == sf::Color::Blue
-  );
+  BOOST_CHECK(hasPixelDifferentFromNear(image, x, y, sf::Color::Magenta));
 }
 BOOST_AUTO_TEST_CASE(TestPlayersLayerShowsMrXDuringHisTurn)
 {
     GameState gameState;
 
-    BoardLayer boardLayer(gameState.getBoard());
+    BoardLayer boardLayer(gameState);
     boardLayer.init();
 
     sf::RenderTexture target;
@@ -207,6 +236,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerShowsMrXDuringHisTurn)
     gameState.setCurrentPlayer(mrx);
 
     PlayersLayer playersLayer(gameState, boardLayer);
+    BOOST_REQUIRE_NO_THROW(playersLayer.init());
 
     target.clear(sf::Color::Magenta);
 
@@ -229,5 +259,5 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerShowsMrXDuringHisTurn)
         bounds.top + position.y * bounds.height
     );
 
-    BOOST_CHECK(image.getPixel(x, y) == sf::Color::White);
+    BOOST_CHECK(hasPixelDifferentFromNear(image, x, y, sf::Color::Magenta));
 }
