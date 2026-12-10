@@ -5,71 +5,31 @@
 
 namespace render {
 
-    MainMenuLayer::MainMenuLayer()
-    {
-    }
+    const sf::Vector2f START_BUTTON_POS = {1200,700};
+
+    MainMenuLayer::MainMenuLayer(){}
 
     static sf::Font font;
 
     void MainMenuLayer::init()
     {
-        // Load emptyMove texture
-        textures.push_back(std::make_unique<sf::Texture>());
+        loadTextureFromFile("MainMenu_bg.png");
+        sprites.emplace_back(*textures.back());
 
-        // Load ticket textures
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/MainMenu_bg.png"))
-            throw std::runtime_error("Failed to load MainMenu_bg.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/startButton.png"))
-            throw std::runtime_error("Failed to load startButton.png");
-
-
-        sprites.emplace_back(*textures[0]);
-        sprites.emplace_back(*textures[1]);
-
-        if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
-            throw std::runtime_error("Failed to load font");
-
-        /*texts.emplace_back("Start", font, 30);
-        texts.back().setFillColor(sf::Color::White);*/
+        loadTextureFromFile("startButton.png");
+        sprites.emplace_back(*textures.back());
     }
 
     void MainMenuLayer::draw(sf::RenderTarget& target)
     {
-        const sf::Vector2u textureSize = textures[0]->getSize();
-        const sf::Vector2u windowSize = target.getSize();
-
-        if (textureSize.x == 0 || textureSize.y == 0)
-            return;
-
-        const float scaleX =
-            static_cast<float>(windowSize.x) / textureSize.x;
-
-        const float scaleY =
-            static_cast<float>(windowSize.y) / textureSize.y;
-
-        float scale = std::max(scaleX, scaleY);
-
-
-        sprites[0].setScale(scale,scale);
-
-        sprites[0].setPosition(0,0);
+        FitSpriteToCenter(sprites[0], target);
 
         target.draw(sprites[0]);
 
-        scale = 0.2f;
-
-        sprites[1].setScale(scale,scale);
-
-        sprites[1].setPosition(1200,700);
+        sprites[1].setPosition(START_BUTTON_POS.x, START_BUTTON_POS.y);
 
         target.draw(sprites[1]);
 
-        /*texts[0].setPosition(1500,700);
-
-        target.draw(texts[0]);*/
     }
 
     bool MainMenuLayer::isStartButtonClicked(sf::Vector2f position)
