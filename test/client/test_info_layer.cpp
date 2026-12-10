@@ -181,8 +181,8 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerCurrentPlayerHighlight)
     sf::RenderTexture target;
     BOOST_REQUIRE(target.create(1920, 1080));
 
-    gameState.setCurrentPlayer(players[0]);
-    layer.update();
+    gameState.addObserver(&layer);
+    gameState.setCurrentPlayer(players[1]);
 
     target.clear();
     layer.draw(target);
@@ -192,17 +192,16 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerCurrentPlayerHighlight)
         target.getTexture().copyToImage();
 
     BOOST_CHECK(
-        firstImage.getPixel(310, 280) ==
+        firstImage.getPixel(310, 390) ==
         sf::Color(35, 52, 73)
     );
 
     BOOST_CHECK(
-        firstImage.getPixel(310, 390) ==
+        firstImage.getPixel(310, 280) ==
         sf::Color(18, 36, 56)
     );
 
-    gameState.setCurrentPlayer(players[1]);
-    layer.update();
+    gameState.setCurrentPlayer(players[0]);
 
     target.clear();
     layer.draw(target);
@@ -220,6 +219,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerCurrentPlayerHighlight)
         secondImage.getPixel(310, 390) ==
         sf::Color(35, 52, 73)
     );
+    gameState.removeObserver(&layer);
 }
 
 BOOST_AUTO_TEST_CASE(TestInfoLayerRoundChange)
@@ -303,8 +303,8 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerObserverTicketUpdate)
 
     detective->useTransportTicket(Ticket::TaxiTicket);
 
-    // Trigger observer notification
-    gameState.setCurrentPlayer(detective);
+    // Trigger a notification after changing the ticket count.
+    gameState.setTurn(gameState.getTurn() + 1);
 
     gameState.removeObserver(&layer);
 

@@ -49,14 +49,26 @@ state::Player* state::GameState::getCurrentPlayer() const{
 }
 
 void state::GameState::setCurrentPlayer(Player* player) {
+    if (current_player == player)
+        return;
     current_player = player;
-    notifyObservers();
+    notifyStateChanged();
 }
 
 
 void state::GameState::setStationTaken(int stationId, bool taken) {
+    if (board.isStationTaken(stationId) == taken)
+        return;
     board.setStationTaken(stationId, taken);
+    notifyStateChanged();
 }
 void state::GameState::setTurn(int turn) {
+    if (this->turn == turn)
+        return;
     this->turn = turn;
+    notifyStateChanged();
+}
+
+void state::GameState::notifyStateChanged() {
+    notifyObservers();
 }

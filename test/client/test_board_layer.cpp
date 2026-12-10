@@ -11,8 +11,7 @@ using namespace state;
 BOOST_AUTO_TEST_CASE(TestBoardLayerConstruction)
 {
   Board board;
-
-  BoardLayer boardLayer(board);
+  BoardLayer boardLayer();
 
   BOOST_CHECK(boardLayer.getMapBounds() == sf::FloatRect{});
 }

@@ -83,6 +83,11 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
+    BOOST_CHECK_EQUAL(gameState.getTurn(), 1);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 0);
+    for (auto* player : gameState.getPlayers())
+        BOOST_CHECK_NE(player->getCurrentStationId(), 0);
+
     unregisterObservers(scene);
 
     BOOST_REQUIRE_EQUAL(scene.layers.size(), 3);

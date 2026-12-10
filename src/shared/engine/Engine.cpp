@@ -2,6 +2,29 @@
 #include "state/MrX.h"
 
 namespace engine {
+    namespace {
+        class StateNotificationBatch {
+        public:
+            explicit StateNotificationBatch(state::GameState& gameState)
+                : gameState(gameState) {
+                gameState.beginNotificationBatch();
+            }
+
+            ~StateNotificationBatch() {
+                gameState.endNotificationBatch(committed);
+            }
+
+            void commit() {
+                gameState.notifyStateChanged();
+                committed = true;
+            }
+
+        private:
+            state::GameState& gameState;
+            bool committed = false;
+        };
+    }
+
     // Constructeur : l'historique commence comme un tableau JSON vide
     Engine::Engine() : record(Json::arrayValue) {}
 
@@ -68,11 +91,13 @@ namespace engine {
             if (cmd->getPlayerId() != getCurrentPlayerIndex())
                 continue;                               // pas son tour : commande ignorée
             int turn = currentState.getTurn();          // tour AVANT execute (un Coup double l'avance)
+            StateNotificationBatch notificationBatch(currentState);
             if (cmd->execute(this)) {
                 Json::Value entry = cmd->serialize();
                 entry["turn"] = turn;
                 record.append(entry);                   // on note le coup joué
                 nextPlayer();                           // au joueur suivant
+                notificationBatch.commit();             // notification unique après le coup complet
             }
         }
         commands.clear();                               // la file est vidée APRÈS la boucle
