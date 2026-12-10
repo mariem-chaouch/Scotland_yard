@@ -2698,16 +2698,16 @@
         <dia:point val="76.31,-11.6737"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="76.26,-11.7237;107.275,8.7763"/>
+        <dia:rectangle val="76.26,-11.7237;106.505,10.3763"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
         <dia:point val="76.31,-11.6737"/>
       </dia:attribute>
       <dia:attribute name="elem_width">
-        <dia:real val="30.914999999999999"/>
+        <dia:real val="30.145"/>
       </dia:attribute>
       <dia:attribute name="elem_height">
-        <dia:real val="20.400000000000009"/>
+        <dia:real val="22.000000000000011"/>
       </dia:attribute>
       <dia:attribute name="name">
         <dia:string>#Rules#</dia:string>
@@ -2835,7 +2835,7 @@
                 <dia:string>#game#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#state::GameState&amp;#</dia:string>
+                <dia:string>#const state::GameState&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -2934,7 +2934,7 @@
                 <dia:string>#game#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#state::GameState&amp;#</dia:string>
+                <dia:string>#const state::GameState&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -3177,7 +3177,7 @@
                 <dia:string>#game#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#state::GameState&amp;#</dia:string>
+                <dia:string>#const state::GameState&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -3501,7 +3501,7 @@
                 <dia:string>#game#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#state::GameState&amp;#</dia:string>
+                <dia:string>#const state::GameState&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -3600,7 +3600,7 @@
                 <dia:string>#game#</dia:string>
               </dia:attribute>
               <dia:attribute name="type">
-                <dia:string>#state::GameState&amp;#</dia:string>
+                <dia:string>#const state::GameState&amp;#</dia:string>
               </dia:attribute>
               <dia:attribute name="value">
                 <dia:string>##</dia:string>
@@ -4503,18 +4503,18 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O21">
       <dia:attribute name="obj_pos">
-        <dia:point val="107.225,-10.9737"/>
+        <dia:point val="106.455,-10.9737"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="107.175,-11.0237;111.093,-7.4194"/>
+        <dia:rectangle val="106.405,-11.0237;111.093,-7.4194"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="107.225,-10.9737"/>
-        <dia:point val="108.734,-10.9737"/>
-        <dia:point val="108.734,-7.8694"/>
+        <dia:point val="106.455,-10.9737"/>
+        <dia:point val="108.349,-10.9737"/>
+        <dia:point val="108.349,-7.8694"/>
         <dia:point val="110.643,-7.8694"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -5014,18 +5014,18 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O25">
       <dia:attribute name="obj_pos">
-        <dia:point val="107.225,-10.9737"/>
+        <dia:point val="106.455,-10.9737"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="107.175,-11.0237;109.523,4.37974"/>
+        <dia:rectangle val="106.405,-11.0237;109.523,4.37974"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="107.225,-10.9737"/>
-        <dia:point val="107.949,-10.9737"/>
-        <dia:point val="107.949,3.92974"/>
+        <dia:point val="106.455,-10.9737"/>
+        <dia:point val="107.564,-10.9737"/>
+        <dia:point val="107.564,3.92974"/>
         <dia:point val="109.073,3.92974"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">

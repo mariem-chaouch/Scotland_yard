@@ -3,6 +3,8 @@
 //
 #include "Connection.h"
 
+state::Connection::Connection(): mean (Transport::Taxi) {}
+
 state::Connection::Connection(Transport mean): mean (mean) {}
 
 state::Connection::~Connection() = default;

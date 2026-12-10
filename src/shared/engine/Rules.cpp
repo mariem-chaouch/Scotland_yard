@@ -32,7 +32,7 @@ static bool ticketMatches(state::Ticket ticket, state::Transport transport) {
 
 
 // Pourquoi le coup « joueur playerId va en destination avec ce ticket » est-il permis ou non ?
-MoveError Rules::checkMove(state::GameState& game, int playerId,
+MoveError Rules::checkMove(const state::GameState& game, int playerId,
                            int destination, state::Ticket ticket) {
     std::vector<state::Player*> players = game.getPlayers();
 
@@ -75,13 +75,13 @@ MoveError Rules::checkMove(state::GameState& game, int playerId,
 }
 
 // Le coup « joueur playerId va en destination avec ce ticket » est-il permis ?
-bool Rules::isLegalMove(state::GameState& game, int playerId,
+bool Rules::isLegalMove(const state::GameState& game, int playerId,
                         int destination, state::Ticket ticket) {
     return checkMove(game, playerId, destination, ticket) == MOVE_ALLOWED;
 }
 
 // Tous les coups possibles d'un joueur : liste de (destination, ticket)
-std::vector<std::pair<int, state::Ticket>> Rules::getLegalMoves(state::GameState& game,
+std::vector<std::pair<int, state::Ticket>> Rules::getLegalMoves(const state::GameState& game,
                                                                int playerId) {
     std::vector<std::pair<int, state::Ticket>> moves;
     std::vector<state::Player*> players = game.getPlayers();
@@ -144,7 +144,7 @@ bool Rules::isGameOver(state::GameState& game) {
 }
 
 // Pourquoi le Coup double de Mister X est-il permis ou non ?
-MoveError Rules::checkDoubleMove(state::GameState& game, int playerId,
+MoveError Rules::checkDoubleMove(const state::GameState& game, int playerId,
                                  int firstDestination, state::Ticket firstTicket,
                                  int secondDestination, state::Ticket secondTicket) {
     std::vector<state::Player*> players = game.getPlayers();
@@ -180,7 +180,7 @@ MoveError Rules::checkDoubleMove(state::GameState& game, int playerId,
 }
 
 // Le Coup double de Mister X est-il permis ?
-bool Rules::isLegalDoubleMove(state::GameState& game, int playerId,
+bool Rules::isLegalDoubleMove(const state::GameState& game, int playerId,
                               int firstDestination, state::Ticket firstTicket,
                               int secondDestination, state::Ticket secondTicket) {
     return checkDoubleMove(game, playerId, firstDestination, firstTicket,
