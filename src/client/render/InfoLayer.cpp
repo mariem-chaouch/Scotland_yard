@@ -1,140 +1,153 @@
 #include "InfoLayer.h"
-#include "engine/Rules.h"
+
 #include <iostream>
 #include <SFML/Graphics.hpp>
 
 #include "state/MrX.h"
 
 namespace render {
-    
-    namespace {
-        constexpr float START_X = 35.f;
-        constexpr float START_Y = 210.f;
-        constexpr float PLAYER_SPACING = 110.f;
-    }
+
+    constexpr int NB_HISTORY_SLOTS = 24;
+    constexpr float HISTORY_PANEL_HEIGHT = 70.f;
+    constexpr float HISTORY_SLOTS_SPACING= 15.f;
+
+    constexpr float INFO_START_X = 20.f;
+    constexpr float INFO_START_Y = 190.f;
+    constexpr float INFO_PADDING = 15.f;
+    constexpr float TICKET_SPACING_X = 35.f;
+    constexpr float TICKET_OFFSET_Y = 65.f;
+    constexpr float TICKET_COUNT_OFFSET_X = 50.f;
+    constexpr float PLAYER_SPACING = 110.f;
+    const sf::Vector2f CARD_SIZE = {350.f, 100.f};
+    constexpr float BUTTON_WIDTH = 30.f;
+
+    const auto HIGHLIGHT_COLOR = sf::Color(244, 197, 66);
+    const auto REGULAR_OUTLINE_COLOR = sf::Color(48, 70, 92);
+    const auto HIGHLIGHT_FILL_COLOR = sf::Color(35, 52, 73);
+    const auto REGULAR_FILL_COLOR = sf::Color(18, 36, 56);
+
+
 
     InfoLayer::InfoLayer(const state::GameState& gameState):gameState(gameState){}
+
+    template <typename T>
+    void setOriginToCenter(T& object , bool centerX = true, bool centerY = true)
+    {
+        sf::FloatRect bounds = object.getLocalBounds();
+        object.setOrigin(
+            centerX?bounds.left + bounds.width / 2.f:0,
+            centerY?bounds.top + bounds.height / 2.f:0
+        );
+    }
 
     static sf::Font font;
 
     void InfoLayer::init()
     {
         // Load moves textures
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_none.png"))
-            throw std::runtime_error("Failed to load emptyMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_taxi.png"))
-            throw std::runtime_error("Failed to load taxiMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_bus.png"))
-            throw std::runtime_error("Failed to load busMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_train.png"))
-            throw std::runtime_error("Failed to load trainMove.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/move_black.png"))
-            throw std::runtime_error("Failed to load blackMove.png");
+        loadTextureFromFile("move_none.png");
+        loadTextureFromFile("move_taxi.png");
+        loadTextureFromFile("move_bus.png");
+        loadTextureFromFile("move_train.png");
+        loadTextureFromFile("move_black.png");
 
         // Load ticket textures
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_taxi.png"))
-            throw std::runtime_error("Failed to load taxiTicket.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_bus.png"))
-            throw std::runtime_error("Failed to load busTicket.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_train.png"))
-            throw std::runtime_error("Failed to load trainTicket.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_black.png"))
-            throw std::runtime_error("Failed to load blackTicket.png");
-
-        textures.push_back(std::make_unique<sf::Texture>());
-        if (!textures.back()->loadFromFile(RESOURCE_DIR "/ticket_double.png"))
-            throw std::runtime_error("Failed to load doubleTicket.png");
+        loadTextureFromFile("ticket_taxi.png");
+        loadTextureFromFile("ticket_bus.png");
+        loadTextureFromFile("ticket_train.png");
+        loadTextureFromFile("ticket_black.png");
+        loadTextureFromFile("ticket_double.png");
 
         // Create 24 emptyMove sprites
-        for (int i = 0; i < 24; ++i)
+        for (int i = 0; i < NB_HISTORY_SLOTS; ++i)
         {
             sprites.emplace_back(*textures[0]);
         }
 
         if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
             throw std::runtime_error("Failed to load font");
-        /*
-        state::Player* currentplayer = gameState.getCurrentPlayer();
-        for (int i = 0; i < 4; ++i)
-        {
-            int nbTicket = currentplayer->getNbOfTickets(static_cast<state::Ticket>(i));
-            if (nbTicket != -1 && !(dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket)) {
-                //Ticket counters
-                sprites.emplace_back(*textures[5+i]);
-                texts.emplace_back(std::to_string(nbTicket), font, 22);
-                texts.back().setFillColor(sf::Color::White);
+
+        for (auto* player : gameState.getPlayers()) {
+            if (!player)
+                continue;
+
+            const bool isMrX = dynamic_cast<state::MrX*>(player);
+
+            for (int i = 0; i < 4; ++i) {
+                if (isMrX && i != state::Ticket::BlackTicket)
+                    continue;
+
+                if (!isMrX && i == state::Ticket::BlackTicket)
+                    continue;
+
+                sprites.emplace_back(*textures[5 + i]);
+                std::cout << "added" << i << std::endl;
             }
-        }*/
-        update();
+
+            if (isMrX)
+                sprites.emplace_back(*textures[9]);
+        }
+
+        //update();
     }
 
-    void InfoLayer::draw(sf::RenderTarget& target)
-    {
+    void InfoLayer::drawHistory(sf::RenderTarget& target) {
         const sf::Vector2u windowSize = target.getSize();
 
-        const float panelHeight = 70.f;
         const float panelWidth = static_cast<float>(windowSize.x);
 
-        sf::RectangleShape panel({panelWidth, panelHeight});
+        sf::RectangleShape panel({panelWidth, HISTORY_PANEL_HEIGHT});
 
-        panel.setFillColor(sf::Color(0, 0, 0));
-        panel.setOutlineColor(sf::Color::Black);
-        panel.setOutlineThickness(2.f);
+        panel.setFillColor(sf::Color::Black);
 
         panel.setPosition(
             (windowSize.x - panelWidth) / 2.f,
-            windowSize.y - panelHeight
+            windowSize.y - HISTORY_PANEL_HEIGHT
         );
         target.draw(panel);
 
-        // Position and draw the 24 history sprites
-        const float spriteSize = 45.f;
-        const float spriteSpacing = 15.f;
-
-        for (int i = 0; i < 24; ++i)
+        // Position the 24 ticket sprites
+        // Carnet de Mister X : son vrai historique
+        std::vector<std::pair<int, state::Ticket>> history;
+        for (auto* player : gameState.getPlayers())
         {
-            const sf::Vector2u textureSize =
-                sprites[i].getTexture()->getSize();
+            if (auto* mrX = dynamic_cast<state::MrX*>(player))
+            {
+                history = mrX->getHistory();
+                break;
+            }
+        }
 
-            const float scale =
-                spriteSize /
-                std::max(textureSize.x, textureSize.y);
+        for (int i = 0; i < NB_HISTORY_SLOTS; ++i)
+        {
+            std::size_t textureIndex = 0;
 
-            sprites[i].setScale(scale, scale);
+            if (static_cast<std::size_t>(i) < history.size())
+                textureIndex = history[i].second + 1;
 
-            sprites[i].setPosition(
-                windowSize.x +
-                    (i - 24) * (spriteSize + spriteSpacing),
-                windowSize.y - panelHeight +
-                    (panelHeight - textureSize.y * scale) / 2.f
+            // Update the texture only if it has changed
+            if (sprites[i].getTexture() != textures[textureIndex].get())
+                sprites[i].setTexture(*textures[textureIndex], true);
+
+            const sf::Vector2u textureSize = sprites[i].getTexture()->getSize();
+
+            sprites[i].setPosition( windowSize.x + (i - NB_HISTORY_SLOTS) * (textureSize.x + HISTORY_SLOTS_SPACING),
+                windowSize.y - (HISTORY_PANEL_HEIGHT + textureSize.y) / 2.f
             );
 
             target.draw(sprites[i]);
         }
+    }
 
+
+    void InfoLayer::drawRoundInfo(sf::RenderTarget &target) {
         // Current round panel
-        sf::RectangleShape turnPanel({300.f, 100.f});
+        sf::RectangleShape turnPanel(CARD_SIZE);
 
         turnPanel.setPosition(20.f, 20.f);
-        turnPanel.setFillColor(sf::Color(18, 36, 56));
+        turnPanel.setFillColor(REGULAR_FILL_COLOR);
         turnPanel.setOutlineThickness(1.5f);
-        turnPanel.setOutlineColor(sf::Color(244, 197, 66));
+        turnPanel.setOutlineColor(HIGHLIGHT_COLOR);
 
         target.draw(turnPanel);
 
@@ -154,49 +167,67 @@ namespace render {
         // Current player
         auto* currentPlayer = gameState.getCurrentPlayer();
 
-        std::string playerName = "None";
+        std::string playerName = currentPlayer
+                ? currentPlayer->getDisplayName()
+                : "None";
 
-        if (currentPlayer)
-        {
-            if (dynamic_cast<state::MrX*>(currentPlayer))
-                playerName = "Mr X";
-            else
-                playerName = "Detective " + currentPlayer->getColor();
-        }
-
-        sf::Text currentPlayerText(
-            "Current player: " + playerName,
-            font,
-            18
-        );
-
+        sf::Text currentPlayerText("Current player: " + playerName,font,18);
         currentPlayerText.setFillColor(sf::Color(241, 245, 249));
         currentPlayerText.setPosition(35.f, 78.f);
-
         target.draw(currentPlayerText);
-        // Players' ticket display
-        sf::Text title("PLAYERS & TICKETS", font, 24);
+    }
 
+    void InfoLayer::setMoveMessage(std::string message) {
+        moveMessage = message;
+    }
+
+    void InfoLayer::drawMoveMessage(sf::RenderTarget &target) {
+        if (moveMessage.empty())
+            return;
+
+        int nbPlayers = 0;
+        for (auto* p : gameState.getPlayers())
+            if (p) ++nbPlayers;
+
+        // Sous la carte double move (y = INFO_START_Y + nbPlayers * PLAYER_SPACING)
+        const float x = INFO_START_X;
+        const float y = INFO_START_Y + nbPlayers * PLAYER_SPACING + CARD_SIZE.y + 10.f;
+
+        sf::RectangleShape box({CARD_SIZE.x, 70.f});
+        box.setPosition(x, y);
+        box.setFillColor(sf::Color(60, 20, 20));
+        box.setOutlineThickness(1.5f);
+        box.setOutlineColor(sf::Color(220, 70, 70));
+        target.draw(box);
+
+        sf::Text title("INVALID MOVE", font, 16);
         title.setStyle(sf::Text::Bold);
-        title.setFillColor(sf::Color(241, 245, 249));
-        title.setPosition(20.f, 140.f);
-
+        title.setFillColor(sf::Color(255, 120, 120));
+        title.setPosition(x + INFO_PADDING, y + 6.f);
         target.draw(title);
 
-        sf::RectangleShape separator({300.f, 2.f});
+        sf::Text msg(moveMessage, font, 15);
+        msg.setFillColor(sf::Color::White);
+        msg.setPosition(x + INFO_PADDING, y + 34.f);
+        target.draw(msg);
+    }
 
-        separator.setPosition(20.f, 178.f);
-        separator.setFillColor(sf::Color(48, 70, 92));
 
-        target.draw(separator);
-
-        const float ticketSpacing = 70.f;
-        const float ticketSize = 30.f;
+    void InfoLayer::drawPlayersInfo(sf::RenderTarget& target) {
+        // update() clears this cache after a state notification. Rebuild only
+        // when invalidated; otherwise reuse the already prepared text objects.
+        const bool rebuildTextCache = texts.empty();
+        std::size_t textIndex = 0;
+        // Players' ticket display
+        sf::Text title("PLAYERS & TICKETS", font, 24);
+        title.setStyle(sf::Text::Bold);
+        title.setFillColor(sf::Color::White);
+        title.setPosition(INFO_START_X, 140.f);
+        target.draw(title);
 
         std::size_t spriteIndex = 24;
-        std::size_t textIndex = 0;
 
-        float y = START_Y;
+        float y = INFO_START_Y;
 
         for (auto* player : gameState.getPlayers())
         {
@@ -206,33 +237,41 @@ namespace render {
             player == gameState.getCurrentPlayer();
 
             // Player card background
-            sf::RectangleShape card({400.f, 95.f});
+            sf::RectangleShape card(CARD_SIZE);
 
-            card.setPosition(START_X - 15.f, y - 10.f);
+            card.setPosition(INFO_START_X, y);
 
             card.setFillColor(
                 isCurrentPlayer
-                    ? sf::Color(35, 52, 73)
-                    : sf::Color(18, 36, 56)
+                    ? HIGHLIGHT_FILL_COLOR
+                    : REGULAR_FILL_COLOR
             );
 
             card.setOutlineThickness(1.5f);
 
             card.setOutlineColor(
                 isCurrentPlayer
-                    ? sf::Color(244, 197, 66)
-                    : sf::Color(48, 70, 92)
+                    ? HIGHLIGHT_COLOR
+                    : REGULAR_OUTLINE_COLOR
             );
 
             target.draw(card);
 
             // Draw player name
-            texts[textIndex].setPosition(START_X, y);
-            target.draw(texts[textIndex]);
+            std::string playerName = player->getDisplayName();
 
-            ++textIndex;
+            if (isCurrentPlayer)
+                playerName = "> " + playerName;
 
-            float x = START_X;
+            if (rebuildTextCache) {
+                texts.emplace_back(playerName, font, 20);
+                texts.back().setStyle(sf::Text::Bold);
+                texts.back().setFillColor(isCurrentPlayer ? sf::Color::Yellow: sf::Color::White);
+                texts.back().setPosition(INFO_START_X + INFO_PADDING, y + INFO_PADDING);
+            }
+            target.draw(texts[textIndex++]);
+
+            float x = INFO_START_X + INFO_PADDING;
 
             for (int i = 0; i < 4; ++i)
             {
@@ -240,6 +279,7 @@ namespace render {
                 {
                     continue;
                 }
+
                 int nbTicket = player->getNbOfTickets(
                     static_cast<state::Ticket>(i)
                 );
@@ -247,291 +287,143 @@ namespace render {
                 if (nbTicket == -1 || (dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket))
                     continue;
 
-                // Get ticket texture size
-                const sf::Vector2u textureSize =
-                    sprites[spriteIndex].getTexture()->getSize();
+                if (rebuildTextCache) {
+                    texts.emplace_back(std::to_string(nbTicket), font, 20);
+                    texts.back().setStyle(sf::Text::Bold);
+                    texts.back().setFillColor(sf::Color(241, 245, 249));
+                }
 
-                const float scale = ticketSize /
-                    std::max(textureSize.x, textureSize.y);
-
-                // Position ticket sprite
-                sprites[spriteIndex].setScale(scale, scale);
-
+                setOriginToCenter(sprites[spriteIndex], false);
                 sprites[spriteIndex].setPosition(
                     x,
-                    y + 30.f
+                    y + TICKET_OFFSET_Y
                 );
 
                 // Position ticket counter
-                texts[textIndex].setPosition(
-                    x + 34.f,
-                    y + 32.f
-                    );
+                if (rebuildTextCache) {
+                    setOriginToCenter(texts.back(),false);
+                    texts.back().setPosition(x + TICKET_COUNT_OFFSET_X,
+                                             y + TICKET_OFFSET_Y);
+                }
 
                 target.draw(sprites[spriteIndex]);
-                target.draw(texts[textIndex]);
+                target.draw(texts[textIndex++]);
+
+                x += sprites[spriteIndex].getTexture()->getSize().x + TICKET_SPACING_X;
 
                 ++spriteIndex;
-                ++textIndex;
+                //++textIndex;
 
-                x += ticketSpacing;
             }
 
-            if (dynamic_cast<state::MrX*>(player))
+            if (auto* mrx = dynamic_cast<state::MrX*>(player))
             {
-                const sf::Vector2u textureSize =
-                    sprites[spriteIndex].getTexture()->getSize();
+                if (rebuildTextCache) {
+                    texts.emplace_back(std::to_string(mrx->getNbDoubleTicket()), font, 20);
+                    texts.back().setStyle(sf::Text::Bold);
+                    texts.back().setFillColor(sf::Color(241, 245, 249));
+                }
 
-                const float scale = ticketSize /
-                    std::max(textureSize.x, textureSize.y);
+                setOriginToCenter(sprites[spriteIndex], false);
+                sprites[spriteIndex].setPosition(x, y + TICKET_OFFSET_Y);
 
-                sprites[spriteIndex].setScale(scale, scale);
-                sprites[spriteIndex].setPosition(x, y + 30.f);
-                texts[textIndex].setPosition(x + 34.f, y + 32.f);
+                if (rebuildTextCache) {
+                    setOriginToCenter(texts.back(),false);
+                    texts.back().setPosition(x + TICKET_COUNT_OFFSET_X, y + TICKET_OFFSET_Y);
+                }
 
                 target.draw(sprites[spriteIndex]);
-                target.draw(texts[textIndex]);
+                target.draw(texts[textIndex++]);
 
                 ++spriteIndex;
-                ++textIndex;
+                //++textIndex;
 
             }
 
             y += PLAYER_SPACING;
         }
+    }
+    void InfoLayer::drawDoubleMove(sf::RenderTarget& target) {
 
-        auto* currentMrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
-        if (currentMrx)
-        {
-            const sf::FloatRect button = getDoubleMoveButtonRect();
+        auto* currentPlayer = gameState.getCurrentPlayer();
+        if (auto* MrX = dynamic_cast<state::MrX*>(currentPlayer)) {
+
+            int nbPlayers = 0;
+            for (auto* p : gameState.getPlayers())
+                if (p) ++nbPlayers;
+            const float start_x = INFO_START_X;
+            const float start_y = INFO_START_Y + nbPlayers * PLAYER_SPACING;
+
             const bool inProgress = !doubleMoveMessage.empty();
-            const bool enabled = inProgress || currentMrx->hasDoubleTicket();
+            const bool enabled = inProgress || MrX->hasDoubleTicket();
 
-            sf::RectangleShape box({400.f, 95.f});
-            box.setPosition(button.left - 15.f, button.top - 58.f);
-            box.setFillColor(sf::Color(35, 52, 73));
+            sf::RectangleShape box(CARD_SIZE);
+            box.setPosition(start_x, start_y);
+            box.setFillColor(HIGHLIGHT_FILL_COLOR);
             box.setOutlineThickness(1.5f);
-            box.setOutlineColor(sf::Color(244, 197, 66));
+            box.setOutlineColor(HIGHLIGHT_COLOR);
             target.draw(box);
 
             sf::Text boxTitle("DOUBLE MOVE", font, 18);
             boxTitle.setStyle(sf::Text::Bold);
-            boxTitle.setFillColor(sf::Color(241, 245, 249));
-            boxTitle.setPosition(button.left, button.top - 54.f);
+            boxTitle.setFillColor(sf::Color::White);
+            boxTitle.setPosition(start_x + INFO_PADDING, start_y + INFO_PADDING);
             target.draw(boxTitle);
 
             sf::Text message(doubleMoveMessage, font, 15);
+            setOriginToCenter(message,false);
+            message.setPosition(start_x + INFO_PADDING, start_y + CARD_SIZE.y - BUTTON_WIDTH * 1.5f);
             message.setFillColor(sf::Color::Yellow);
-            message.setPosition(button.left, button.top - 30.f);
             target.draw(message);
 
-            sf::RectangleShape buttonShape({button.width, button.height});
-            buttonShape.setPosition(button.left, button.top);
-            buttonShape.setFillColor(enabled ? sf::Color(244, 197, 66) : sf::Color(70, 80, 92));
+            sf::RectangleShape buttonShape({CARD_SIZE.x, BUTTON_WIDTH});
+            setOriginToCenter(buttonShape, false);
+            buttonShape.setPosition(start_x, start_y + CARD_SIZE.y - BUTTON_WIDTH / 2);
+            buttonShape.setFillColor(enabled ? HIGHLIGHT_COLOR : sf::Color(70, 80, 92));
             target.draw(buttonShape);
 
             sf::Text buttonText(inProgress ? "Cancel" : "Use double move", font, 18);
-            buttonText.setFillColor(enabled ? sf::Color::Black : sf::Color(150, 150, 150));
-            buttonText.setPosition(button.left + 10.f, button.top + 6.f);
+            setOriginToCenter(buttonText,false);
+            buttonText.setFillColor(enabled ? sf::Color::Black : HIGHLIGHT_COLOR);
+            buttonText.setPosition(start_x + INFO_PADDING, start_y + CARD_SIZE.y - BUTTON_WIDTH / 2);
             target.draw(buttonText);
         }
-        // Mister X revelation notification
-        for (auto* player : gameState.getPlayers())
-        {
-            auto* mrx = dynamic_cast<state::MrX*>(player);
-
-            if (!mrx)
-                continue;
-
-            if (engine::Rules::isRevealTurn(gameState.getTurn()) &&
-                mrx->getLastKnownStationId() != state::MrX::NEVER_SEEN &&
-                gameState.getCurrentPlayer() != mrx)
-            {
-                const float notificationX = START_X - 15.f;
-                const float notificationY = y + 5.f;
-
-                // Notification background
-                sf::RectangleShape revealPanel({380.f, 115.f});
-
-                revealPanel.setPosition(notificationX, notificationY);
-                revealPanel.setFillColor(sf::Color(35, 52, 73));
-                revealPanel.setOutlineColor(sf::Color(244, 197, 66));
-                revealPanel.setOutlineThickness(2.f);
-
-                target.draw(revealPanel);
-
-                // Notification title
-                sf::Text revealTitle("MISTER X REVEALED!", font, 23);
-
-                revealTitle.setStyle(sf::Text::Bold);
-                revealTitle.setFillColor(sf::Color(244, 197, 66));
-                revealTitle.setPosition(
-                    notificationX + 15.f,
-                    notificationY + 10.f
-                );
-
-                target.draw(revealTitle);
-
-                // Last known station
-                sf::Text stationText(
-                    "Last known station: " +
-                    std::to_string(mrx->getLastKnownStationId()),
-                    font,
-                    20
-                );
-
-                stationText.setStyle(sf::Text::Bold);
-                stationText.setFillColor(sf::Color::White);
-                stationText.setPosition(
-                    notificationX + 15.f,
-                    notificationY + 48.f
-                );
-
-                target.draw(stationText);
-            }
-
-            break;
-        }
     }
-    void InfoLayer::updateHistory()
+
+    void InfoLayer::draw(sf::RenderTarget& target)
     {
-        std::vector<std::pair<int, state::Ticket>> history;
-
-        for (auto* player : gameState.getPlayers())
-        {
-            if (auto* mrx = dynamic_cast<state::MrX*>(player))
-            {
-                history = mrx->getHistory();
-                break;
-            }
-        }
-
-        for (std::size_t i = 0; i < 24; ++i)
-        {
-            std::size_t textureIndex = 0;
-
-            if (i < history.size())
-            {
-                switch (history[i].second)
-                {
-                case state::Ticket::TaxiTicket:
-                    textureIndex = 1;
-                    break;
-
-                case state::Ticket::BusTicket:
-                    textureIndex = 2;
-                    break;
-
-                case state::Ticket::TrainTicket:
-                    textureIndex = 3;
-                    break;
-
-                case state::Ticket::BlackTicket:
-                    textureIndex = 4;
-                    break;
-                }
-            }
-
-            if (sprites[i].getTexture() !=
-                textures[textureIndex].get())
-            {
-                sprites[i].setTexture(
-                    *textures[textureIndex], true
-                );
-            }
-        }
+        drawRoundInfo(target);
+        drawPlayersInfo(target);
+        drawDoubleMove(target);
+        drawMoveMessage(target);
+        drawHistory(target);
     }
     void InfoLayer::update()
     {
-        // Make sure init() has loaded the textures
-        if (textures.size() < 10 || sprites.size() < 24)
-            return;
-
-        updateHistory();
-        // Keep Mr X's 24 history sprites
-        sprites.resize(24);
-
-        // Remove old texts
+        // drawPlayersInfo() rebuilds labels and ticket counts from GameState.
+        // Drop the previous text snapshot as soon as the state changes.
         texts.clear();
-
-        for (auto* player : gameState.getPlayers())
-        {
-            if (!player)
-                continue;
-
-            // Player name
-            std::string name;
-
-            if (dynamic_cast<state::MrX*>(player))
-                name = "Mr X";
-            else
-                name = "Detective " + player->getColor();
-
-            // Highlight the current player
-            bool isCurrentPlayer =
-                player == gameState.getCurrentPlayer();
-
-            if (isCurrentPlayer)
-                name = "> " + name;
-
-            texts.emplace_back(name, font, 20);
-            texts.back().setStyle(sf::Text::Bold);
-            texts.back().setFillColor(isCurrentPlayer ? sf::Color::Yellow: sf::Color::White);
-            // Player tickets
-            for (int i = 0; i < 4; ++i)
-            {
-                if (i == state::Ticket::BlackTicket && !dynamic_cast<state::MrX*>(player))
-                {
-                    continue;
-                }
-                int nbTicket = player->getNbOfTickets(
-                    static_cast<state::Ticket>(i)
-                );
-
-                if (nbTicket != -1 && !(dynamic_cast<state::MrX*>(player) && i != state::Ticket::BlackTicket))
-                {
-                    sprites.emplace_back(*textures[5 + i]);
-
-                    texts.emplace_back(std::to_string(nbTicket), font, 20);
-                    texts.back().setStyle(sf::Text::Bold);
-                    texts.back().setFillColor(sf::Color(241, 245, 249));
-                }
-            }
-
-            if (auto* mrx = dynamic_cast<state::MrX*>(player))
-            {
-                sprites.emplace_back(*textures[9]);   // ticket_double.png
-                texts.emplace_back(std::to_string(mrx->getNbDoubleTicket()), font, 20);
-                texts.back().setStyle(sf::Text::Bold);
-                texts.back().setFillColor(sf::Color(241, 245, 249));
-            }
-        }
     }
-
-    /*void InfoLayer::hideSelection()
-    {
-        showSelection = false;
-    }*/
 
     void InfoLayer::setDoubleMoveMessage(std::string message) { doubleMoveMessage = message; }
-
-    sf::FloatRect InfoLayer::getDoubleMoveButtonRect() const
-    {
-        int nbPlayers = 0;
-        for (auto* p : gameState.getPlayers())
-            if (p) ++nbPlayers;
-        const float boxTop = START_Y + nbPlayers * PLAYER_SPACING - 10.f;
-        return sf::FloatRect(START_X, boxTop + 48.f, 370.f, 36.f);
-    }
 
     bool InfoLayer::isDoubleMoveButtonClicked(sf::Vector2f position) const
     {
         auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
         if (!mrx)
             return false;
+
         // Plus de double ticket : le bouton ne sert que s'il faut annuler un coup double en cours
         if (doubleMoveMessage.empty() && !mrx->hasDoubleTicket())
             return false;
-        return getDoubleMoveButtonRect().contains(position);
+
+        int nbPlayers = 0;
+        for (auto* p : gameState.getPlayers())
+            if (p) ++nbPlayers;
+        const float left = INFO_START_X;
+        const float top = INFO_START_Y + nbPlayers * PLAYER_SPACING + CARD_SIZE.y - BUTTON_WIDTH;
+        auto button_bounds =  sf::FloatRect(left, top, CARD_SIZE.x, BUTTON_WIDTH);
+
+        return button_bounds.contains(position);
     }
 }

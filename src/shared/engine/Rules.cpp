@@ -31,26 +31,26 @@ static bool ticketMatches(state::Ticket ticket, state::Transport transport) {
 }
 
 
-// Le coup « joueur playerId va en destination avec ce ticket » est-il permis ?
-bool Rules::isLegalMove(state::GameState& game, int playerId,
-                        int destination, state::Ticket ticket) {
+// Pourquoi le coup « joueur playerId va en destination avec ce ticket » est-il permis ou non ?
+MoveError Rules::checkMove(state::GameState& game, int playerId,
+                           int destination, state::Ticket ticket) {
     std::vector<state::Player*> players = game.getPlayers();
 
     bool isPlayerValid = (playerId >= MRX_INDEX && playerId < (int) players.size());
     if (!isPlayerValid)
-        return false;
+        return UNKNOWN_PLAYER;
 
-    if (game.getTurn() == FIRST_TURN) {
-        return false;
-    }
+    if (game.getTurn() == FIRST_TURN)
+        return GAME_NOT_STARTED;
 
     state::Player* player = players[playerId];
-        if (player->getNbOfTickets(ticket) <= 0) {
-            return false;
-        }
     int from = player->getCurrentStationId();
+
     std::vector<state::Transport> transports =
         game.getBoard().getTransportsBetween(from, destination);
+    if (transports.empty())
+        return NOT_CONNECTED;                           // aucune liaison entre les deux stations
+
     bool linkOk = false;
     for (state::Transport t : transports) {
         if (ticketMatches(ticket, t)) {
@@ -59,18 +59,25 @@ bool Rules::isLegalMove(state::GameState& game, int playerId,
         }
     }
     if (!linkOk)
-        return false;
+        return WRONG_TICKET;                            // reliées, mais pas avec ce ticket
 
-    bool destinationIsTaken = game.getBoard().isStationTaken(destination);
-    if (destinationIsTaken) {
-        return false;
-    }
+    if (player->getNbOfTickets(ticket) <= 0)
+        return NO_TICKET_LEFT;
+
+    if (game.getBoard().isStationTaken(destination))
+        return STATION_OCCUPIED;
 
     for (int i = 1; i < (int) players.size(); i++) {
         if (players[i]->getCurrentStationId() == destination)
-            return false;
+            return STATION_OCCUPIED;
     }
-    return true;
+    return MOVE_ALLOWED;
+}
+
+// Le coup « joueur playerId va en destination avec ce ticket » est-il permis ?
+bool Rules::isLegalMove(state::GameState& game, int playerId,
+                        int destination, state::Ticket ticket) {
+    return checkMove(game, playerId, destination, ticket) == MOVE_ALLOWED;
 }
 
 // Tous les coups possibles d'un joueur : liste de (destination, ticket)
@@ -136,38 +143,48 @@ bool Rules::isGameOver(state::GameState& game) {
     return true;
 }
 
-// Le Coup double de Mister X est-il permis ?
-bool Rules::isLegalDoubleMove(state::GameState& game, int playerId,
-                              int firstDestination, state::Ticket firstTicket,
-                              int secondDestination, state::Ticket secondTicket) {
+// Pourquoi le Coup double de Mister X est-il permis ou non ?
+MoveError Rules::checkDoubleMove(state::GameState& game, int playerId,
+                                 int firstDestination, state::Ticket firstTicket,
+                                 int secondDestination, state::Ticket secondTicket) {
     std::vector<state::Player*> players = game.getPlayers();
     bool isPlayerValid = (playerId >= MRX_INDEX && playerId < (int) players.size());
     if (!isPlayerValid)
-        return false;
+        return UNKNOWN_PLAYER;
 
     // Pas de Coup double au dernier tour
     if (game.getTurn() >= LAST_TURN)
-        return false;
+        return DOUBLE_ON_LAST_TURN;
 
     auto* mrx = dynamic_cast<state::MrX*>(players[playerId]);
-    bool playerIsDetective = (mrx == nullptr);
-    if (playerIsDetective || !mrx->hasDoubleTicket())
-        return false;
+    if (mrx == nullptr)
+        return NOT_MRX;
+    if (!mrx->hasDoubleTicket())
+        return NO_DOUBLE_TICKET;
 
     bool mrXUsesTwoBlackTickets = (firstTicket == state::BlackTicket &&
                                    secondTicket == state::BlackTicket);
     if (mrXUsesTwoBlackTickets && mrx->getNbOfTickets(state::BlackTicket) < NB_BLACK_FOR_DOUBLE_BLACK)
-        return false;
+        return NOT_ENOUGH_BLACK;
 
-    if (!isLegalMove(game, playerId, firstDestination, firstTicket))
-        return false;
+    MoveError first = checkMove(game, playerId, firstDestination, firstTicket);
+    if (first != MOVE_ALLOWED)
+        return first;
 
     // 2e déplacement depuis la nouvelle station : on simule, puis on annule
     int positionBeforeFirstMove = mrx->getCurrentStationId();
     mrx->setCurrentStationId(firstDestination);
-    bool isSecondMoveLegal = isLegalMove(game, playerId, secondDestination, secondTicket);
+    MoveError second = checkMove(game, playerId, secondDestination, secondTicket);
     mrx->setCurrentStationId(positionBeforeFirstMove);
-    return isSecondMoveLegal;
+    return second;
+}
+
+// Le Coup double de Mister X est-il permis ?
+bool Rules::isLegalDoubleMove(state::GameState& game, int playerId,
+                              int firstDestination, state::Ticket firstTicket,
+                              int secondDestination, state::Ticket secondTicket) {
+    return checkDoubleMove(game, playerId, firstDestination, firstTicket,
+                           secondDestination, secondTicket) == MOVE_ALLOWED;
 }
 
 // Le joueur peut-il commencer la partie sur cette station ?
@@ -193,7 +210,7 @@ bool Rules::isLegalStart(state::GameState& game, int playerId, int station) {
 }
 
     // Numéro du détective qui est sur la case de Mr X (1 à 4), ou -1
-    int Rules::getCapturer(state::GameState& game)  {
+    int Rules::getCapturer(const state::GameState& game)  {
     std::vector<state::Player*> players = game.getPlayers();
     if (players.empty())
         return -1;                                      // LCOV_EXCL_LINE : GameState a toujours des joueurs

@@ -12,7 +12,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerConstruction)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -23,7 +23,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -33,7 +33,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
 {
   GameState gameState;
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
   boardLayer.init();
 
   sf::RenderTexture target;
@@ -48,6 +48,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
   players[1]->setColor("purple");
     gameState.setCurrentPlayer(players[1]);
   PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
   target.clear(sf::Color::Magenta);
   playersLayer.draw(target);
   target.display();
@@ -66,7 +67,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerUpdate)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
 
@@ -76,9 +77,10 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
 
   const auto players = gameState.getPlayers();
 
@@ -96,11 +98,50 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
       gameState.getCurrentPlayer() == players[1]
   );
 }
+
+BOOST_AUTO_TEST_CASE(TestPlayersLayerRefreshesPawnAfterObserverNotification)
+{
+  GameState gameState;
+  BoardLayer boardLayer(gameState);
+  boardLayer.init();
+  PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
+
+  const auto players = gameState.getPlayers();
+  players[1]->setCurrentStationId(1);
+  gameState.setCurrentPlayer(players[0]);
+  gameState.addObserver(&playersLayer);
+
+  sf::RenderTexture target;
+  BOOST_REQUIRE(target.create(1920, 1080));
+  target.clear(sf::Color::Magenta);
+  playersLayer.draw(target);
+  target.display();
+  const auto before = target.getTexture().copyToImage();
+
+  players[1]->setCurrentStationId(10);
+  gameState.setTurn(gameState.getTurn() + 1); // Notifies and rebuilds cached pawns.
+
+  target.clear(sf::Color::Magenta);
+  playersLayer.draw(target);
+  target.display();
+  const auto after = target.getTexture().copyToImage();
+  gameState.removeObserver(&playersLayer);
+
+  bool imageChanged = false;
+  for (unsigned int y = 0; y < before.getSize().y && !imageChanged; ++y)
+    for (unsigned int x = 0; x < before.getSize().x; ++x)
+      if (before.getPixel(x, y) != after.getPixel(x, y)) {
+        imageChanged = true;
+        break;
+      }
+  BOOST_CHECK(imageChanged);
+}
 BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
 {
   GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+  BoardLayer boardLayer(gameState);
 
   boardLayer.init();
 
@@ -110,6 +151,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
   boardLayer.draw(target);
 
   PlayersLayer playersLayer(gameState, boardLayer);
+  playersLayer.init();
 
   target.clear(sf::Color::Magenta);
 

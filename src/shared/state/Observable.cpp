@@ -6,7 +6,8 @@
 #include <algorithm>
 namespace state
 {
-    Observable::Observable () {};
+    Observable::Observable ()
+        : notificationBatchDepth(0), notificationPending(false) {}
     Observable::~Observable () {};
     void Observable::addObserver (Observer* observer)
     {
@@ -25,9 +26,39 @@ namespace state
 
     void Observable::notifyObservers()
     {
-        for (auto* observer : observers)
+        if (notificationBatchDepth > 0) {
+            notificationPending = true;
+            return;
+        }
+
+        // Keep iteration stable if an observer subscribes or unsubscribes
+        // while handling its update.
+        const auto snapshot = observers;
+        for (auto* observer : snapshot)
         {
-            observer->update();
+            if (observer != nullptr &&
+                std::find(observers.begin(), observers.end(), observer) != observers.end())
+                observer->update();
+        }
+    }
+
+    void Observable::beginNotificationBatch()
+    {
+        ++notificationBatchDepth;
+    }
+
+    void Observable::endNotificationBatch(bool commit)
+    {
+        if (notificationBatchDepth == 0)
+            return;
+
+        if (!commit)
+            notificationPending = false;
+
+        --notificationBatchDepth;
+        if (notificationBatchDepth == 0 && notificationPending) {
+            notificationPending = false;
+            notifyObservers();
         }
     }
 }
