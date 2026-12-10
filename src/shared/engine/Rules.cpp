@@ -193,7 +193,7 @@ bool Rules::isLegalStart(state::GameState& game, int playerId, int station) {
 }
 
     // Numéro du détective qui est sur la case de Mr X (1 à 4), ou -1
-    int Rules::getCapturer(state::GameState& game)  {
+    int Rules::getCapturer(const state::GameState& game)  {
     std::vector<state::Player*> players = game.getPlayers();
     if (players.empty())
         return -1;                                      // LCOV_EXCL_LINE : GameState a toujours des joueurs

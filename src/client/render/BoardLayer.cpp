@@ -2,16 +2,23 @@
 #include <SFML/Graphics.hpp>
 #include <iostream>
 #include <algorithm>
-#include <cmath>        // std::sqrt, std::atan2
-#include <stdexcept>    // std::runtime_error, std::invalid_argument
+#include <cmath>
+#include <stdexcept>
 
 #include "state/MrX.h"
 
-#define RADIUS 10.f
-
-using namespace std;
-
 namespace render {
+
+    constexpr int STATION_COUNT = 199;
+    constexpr int MAP_SPRITE = 0;
+
+    constexpr int SELECTION_3_START = 1;
+    constexpr int SELECTION_4_START = 4;
+
+    constexpr int STATION_SPRITE_START = 8;
+
+    constexpr float STATION_RADIUS = 10.f;
+    constexpr float SELECTION_RADIUS = 60.f;
 
     bool showSelection;
     sf::Vector2f selectionPosition;
@@ -39,22 +46,20 @@ namespace render {
         selectionPosition = {0.f,0.f};
 
         loadTextureFromFile("selection3_train.png");
+        sprites.emplace_back(*textures.back());
         loadTextureFromFile("selection3_taxi.png");
+        sprites.emplace_back(*textures.back());
         loadTextureFromFile("selection3_bus.png");
+        sprites.emplace_back(*textures.back());
 
         loadTextureFromFile("selection4_train.png");
+        sprites.emplace_back(*textures.back());
         loadTextureFromFile("selection4_taxi.png");
+        sprites.emplace_back(*textures.back());
         loadTextureFromFile("selection4_bus.png");
+        sprites.emplace_back(*textures.back());
         loadTextureFromFile("selection4_black.png");
-
-        sprites.emplace_back(*textures[1]);
-        sprites.emplace_back(*textures[2]);
-        sprites.emplace_back(*textures[3]);
-
-        sprites.emplace_back(*textures[4]);
-        sprites.emplace_back(*textures[5]);
-        sprites.emplace_back(*textures[6]);
-        sprites.emplace_back(*textures[7]);
+        sprites.emplace_back(*textures.back());
 
         loadTextureFromFile("TrainStation.png");
         loadTextureFromFile("BusStation.png");
@@ -65,22 +70,15 @@ namespace render {
         for (int i = 1; i <= 199; ++i) {
             const auto& station = board.getStation(i);
             const auto mask = station.getTransportMask();
-            cout<< "id " <<i << " " << board.getStation(i).getTransportMask() << endl;
 
             if (mask & state::Train){
-                sprites.emplace_back(*textures[8]);
-
-                cout<< sprites.size() << endl;
+                sprites.emplace_back(*textures[STATION_SPRITE_START]);
                 continue;
             }if (mask & state::Bus) {
-                sprites.emplace_back(*textures[9]);
-
-                cout<< sprites.size() << endl;
+                sprites.emplace_back(*textures[STATION_SPRITE_START + 1]);
                 continue;
             }
-            sprites.emplace_back(*textures[10]);
-
-            cout<< sprites.size() << endl;
+            sprites.emplace_back(*textures[STATION_SPRITE_START + 2]);
         }
     }
 
@@ -117,7 +115,7 @@ namespace render {
 
         const auto& bounds = getMapBounds();
 
-        for (int id = 1; id <= 199; ++id)
+        for (int id = 1; id <= STATION_COUNT; ++id)
         {
             const auto& station = gameState.getBoard().getStation(id);
             const auto position = station.getPosition();
@@ -126,10 +124,10 @@ namespace render {
             const float y = bounds.top + position.y * bounds.height;
 
             float spriteSize = 32.0f;
-            sprites[7 + id].setScale(1,1);
-            sprites[7 + id].setOrigin(spriteSize/2, spriteSize/2);
-            sprites[7 + id].setPosition(x, y);
-            target.draw(sprites[7 + id]);
+            sprites[STATION_SPRITE_START + id - 1].setScale(1,1);
+            sprites[STATION_SPRITE_START + id - 1].setOrigin(spriteSize/2, spriteSize/2);
+            sprites[STATION_SPRITE_START + id - 1].setPosition(x, y);
+            target.draw(sprites[STATION_SPRITE_START + id - 1]);
 
             // Station ID
             sf::Text stationId;
@@ -163,11 +161,11 @@ namespace render {
                 // Roue à 4 parts : taxi, métro, bus, noir
                 for (int i = 0; i < 4; ++i)
                 {
-                    sprites[i + 4].setPosition(
+                    sprites[SELECTION_4_START + i].setPosition(
                         selectionPosition.x - selection_size.x / 2,
                         selectionPosition.y - selection_size.y / 2
                     );
-                    target.draw(sprites[i + 4]);
+                    target.draw(sprites[SELECTION_4_START + i]);
                 }
             }
             else
@@ -178,7 +176,7 @@ namespace render {
                         selectionPosition.x - selection_size.x / 2,
                         selectionPosition.y - selection_size.y / 2
                     );
-                    target.draw(sprites[i + 1]);
+                    target.draw(sprites[SELECTION_3_START + i]);
                 }
             }
         }
@@ -223,7 +221,7 @@ namespace render {
 
                 const float distance = std::sqrt(dx * dx + dy * dy);
 
-                if (distance <= RADIUS)
+                if (distance <= STATION_RADIUS)
                 {
                     selectedStationId = id;
                     showSelectionAt({x, y});
@@ -248,16 +246,13 @@ namespace render {
 
         auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
 
-        const float buttonSize = 120.f;
-        const float radius = buttonSize / 2.f;
-
         float dx = clickPosition.x - selectionPosition.x;
         float dy = clickPosition.y - selectionPosition.y;
 
         // Check if the click is inside the wheel
         float distance = std::sqrt(dx * dx + dy * dy);
 
-        if (distance > radius)
+        if (distance > SELECTION_RADIUS)
             return -1;
 
         // Calculate angle in degrees

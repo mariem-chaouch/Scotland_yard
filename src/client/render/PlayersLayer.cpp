@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <string>
 
@@ -10,14 +9,15 @@
 
 namespace render {
 
+    constexpr float MARKER_SIZE = 12.f;
+
     PlayersLayer::PlayersLayer(
         const state::GameState& gameState,
         const BoardLayer& boardLayer
     )
         : gameState(gameState),
           boardLayer(boardLayer)
-    {
-    }
+    {}
 
     void PlayersLayer::init()
     {
@@ -27,18 +27,8 @@ namespace render {
 
         for (const auto& color : colors)
         {
-            auto texture = std::make_unique<sf::Texture>();
-
-            const std::string path =
-                std::string(RESOURCE_DIR) + "/player_" + color + ".png";
-
-            if (!texture->loadFromFile(path))
-                throw std::runtime_error("Failed to load " + path);
-
-            textures.push_back(std::move(texture));
+            loadTextureFromFile("player_" + color + ".png");
         }
-        std::cout << "PlayersLayer initialized. Textures loaded: "
-          << textures.size() << '\n';
     }
 
     static sf::Color toSfColor(const std::string& name)
@@ -61,22 +51,23 @@ namespace render {
             if (player == nullptr)
                 continue;
 
-            auto* mrx = dynamic_cast<state::MrX*>(player);
+            if (auto* mrx = dynamic_cast<state::MrX*>(player)) {
+                const int stationId = (player == currentPlayer)
+                    ? mrx->getCurrentStationId()
+                    : mrx->getLastKnownStationId();
 
-            if (mrx != nullptr) {
-                if (player == currentPlayer) {
-                    drawPawn(target, mrx->getCurrentStationId(), sf::Color::White);
-                } else {
-                    int last = mrx->getLastKnownStationId();
-                    if (last != state::MrX::NEVER_SEEN) {
-                        drawPawn(target, last, sf::Color::White);
-                    }
-                }
-                continue;
+                if (stationId == state::MrX::NEVER_SEEN)
+                    continue;
+
+                drawPawn(target, stationId, sf::Color::White);
             }
-
-            // Detectives
-            drawPawn(target, player->getCurrentStationId(), toSfColor(player->getColor()));
+            else {
+                drawPawn(
+                    target,
+                    player->getCurrentStationId(),
+                    toSfColor(player->getColor())
+                );
+            }
         }
     }
 
@@ -122,25 +113,21 @@ namespace render {
             spriteBounds.top + spriteBounds.height / 2.f + 6
         );
 
-        pawn.setScale(1,1);
-
         pawn.setPosition(x, y);
 
         target.draw(pawn);
 
-        constexpr float markerSize = 12.f;
-
         // Bottom marker (points upward)
         sf::ConvexShape bottomMarker(3);
 
-        bottomMarker.setPoint(0, {markerSize, 0.f});
-        bottomMarker.setPoint(1, {0.f, markerSize});
-        bottomMarker.setPoint(2, {markerSize * 2.f, markerSize});
+        bottomMarker.setPoint(0, {MARKER_SIZE, 0.f});
+        bottomMarker.setPoint(1, {0.f, MARKER_SIZE});
+        bottomMarker.setPoint(2, {MARKER_SIZE * 2.f, MARKER_SIZE});
 
         bottomMarker.setFillColor(color);
 
         bottomMarker.setPosition(
-            x - markerSize,
+            x - MARKER_SIZE,
             bounds.top + bounds.height
         );
 
@@ -149,15 +136,15 @@ namespace render {
         // Left marker (points right)
         sf::ConvexShape leftMarker(3);
 
-        leftMarker.setPoint(0, {markerSize, markerSize});
+        leftMarker.setPoint(0, {MARKER_SIZE, MARKER_SIZE});
         leftMarker.setPoint(1, {0.f, 0.f});
-        leftMarker.setPoint(2, {0.f, markerSize * 2.f });
+        leftMarker.setPoint(2, {0.f, MARKER_SIZE * 2.f });
 
         leftMarker.setFillColor(color);
 
         leftMarker.setPosition(
-            bounds.left - markerSize,
-            y - markerSize
+            bounds.left - MARKER_SIZE,
+            y - MARKER_SIZE
         );
 
         target.draw(leftMarker);
@@ -168,4 +155,4 @@ namespace render {
         std::cout << "PlayersLayer notified" << std::endl;
     }
 
-} // namespace render
+}
