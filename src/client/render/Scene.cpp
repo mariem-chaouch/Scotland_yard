@@ -20,16 +20,26 @@
 #include "state/MrX.h"
 
 namespace render {
+
     namespace {
+
+        BoardLayer* boardLayer = nullptr;
+        PlayersLayer* playersLayer = nullptr;
+        InfoLayer* infoLayer = nullptr;
+        GameOverlayLayer* overlayLayer = nullptr;
+        MainMenuLayer* mainMenuLayer = nullptr;
+
         // getTransportFromSelection renvoie 0 = taxi, 1 = black, 2 = bus, 3 = Train
         state::Ticket ticketFromSelection(int selection)
         {
             switch (selection)
             {
-                case 0:  return state::TaxiTicket;
-                case 1:  return state::BlackTicket;
-                case 3:  return state::TrainTicket;
-                default: return state::BusTicket;
+                case 0: return state::TaxiTicket;
+                case 1: return state::BlackTicket;
+                case 2: return state::BusTicket;
+                case 3: return state::TrainTicket;
+                default:
+                    throw std::invalid_argument("Invalid transport selection");
             }
         }
 
@@ -56,7 +66,9 @@ namespace render {
     {
         waitingNextPlayer = false;
         statusMessage = "";
-        layers.push_back(std::make_unique<MainMenuLayer>());
+        auto mainMenu = std::make_unique<MainMenuLayer>();
+        mainMenuLayer = mainMenu.get();
+        layers.push_back(std::move(mainMenu));
     }
 
     void Scene::initScene()
@@ -75,7 +87,7 @@ namespace render {
         }
 
         if (!layers.empty()) {
-            if (auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get()))
+            if (boardLayer)
                 boardLayer->drawSelection(window);
         }
 
@@ -87,23 +99,6 @@ namespace render {
         initScene();
 
         // Retour au menu principal avec une nouvelle partie prête
-        auto backToMenu = [this]()
-        {
-            for (auto& layer : layers)
-            {
-                if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
-                    gameState.removeObserver(observer);
-            }
-            layers.clear();
-            mode = NORMAL;
-            waitingNextPlayer = false;
-            statusMessage = "";
-
-            resetGame(engine);
-
-            layers.push_back(std::make_unique<MainMenuLayer>());
-            initScene();
-        };
 
         while (window.isOpen()) {
             sf::Event event;
@@ -124,23 +119,6 @@ namespace render {
                     window.setView(sf::View(visibleArea));
                 }
 
-                // Touche Entrée : joueur suivant, ou retour au menu si la partie est finie
-                if (waitingNextPlayer && event.type == sf::Event::KeyPressed
-                    && event.key.code == sf::Keyboard::Enter)
-                {
-                    auto* gameOverlay = dynamic_cast<GameOverlayLayer*>(layers[3].get());
-                    if (engine::Rules::isGameOver(gameState))
-                    {
-                        backToMenu();
-                    }
-                    else
-                    {
-                        waitingNextPlayer = false;
-                        gameOverlay->hide();
-                    }
-                    continue;
-                }
-
                 if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
                 {
                     sf::Vector2i pixelPosition(
@@ -151,111 +129,155 @@ namespace render {
                     sf::Vector2f mouseWorld =
                         window.mapPixelToCoords(pixelPosition);
 
-                    // Écran de transition : seul le bouton réagit
-                    if (waitingNextPlayer)
-                    {
-                        auto* gameOverlay = dynamic_cast<GameOverlayLayer*>(layers[3].get());
-                        if (gameOverlay->isButtonClicked(mouseWorld))
-                        {
-                            if (engine::Rules::isGameOver(gameState))
-                            {
-                                backToMenu();
-                            }
-                            else
-                            {
-                                waitingNextPlayer = false;
-                                gameOverlay->hide();
-                            }
-                        }
-
-                        continue;
-                    }
-
-                    // Check if we are in the main menu
-                    if (auto* menuLayer = dynamic_cast<MainMenuLayer*>(layers[0].get()))
-                    {
-                        if (menuLayer->isStartButtonClicked(mouseWorld))
-                        {
-                            startGame();
-                        }
-                    }
-                    else
-                    {
-                        // We are in the game
-                        auto* infoLayer = dynamic_cast<InfoLayer*>(layers[2].get());
-                        if (infoLayer->isDoubleMoveButtonClicked(mouseWorld))
-                        {
-                            if (mode == MoveMode::NORMAL)
-                            {
-                                mode = MoveMode::DOUBLE_FIRST;
-                                infoLayer->setDoubleMoveMessage("Choose the 1st destination");
-                            }
-                            else
-                                cancelDoubleMove();
-                        }
-                        else
-                        {
-                            if (auto* boardLayer = dynamic_cast<BoardLayer*>(layers[0].get()))
-                            {
-                                int selection = boardLayer->getTransportFromSelection(mouseWorld);
-                                if (selection != -1)
-                                {
-                                    onTicketChosen(boardLayer->getSelectedStationId(),
-                                                   ticketFromSelection(selection));
-                                }
-                                else
-                                    boardLayer->selectStationAt(mouseWorld);
-                            }
-                        }
-                    }
+                    handleMouseClick(mouseWorld);
                 }
             }
+
+            //avoid attempting to render after closing the window
+            if (!window.isOpen())
+                break;
+
             drawScene();
         }
     }
 
-    void Scene::startGame()
+    void Scene::unregisterObservers()
     {
-        // Unregister previous observers
         for (auto& layer : layers)
         {
             if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
                 gameState.removeObserver(observer);
         }
+    }
+
+    void Scene::startGame()
+    {
+        unregisterObservers();
+
+        boardLayer = nullptr;
+        playersLayer = nullptr;
+        infoLayer = nullptr;
+        overlayLayer = nullptr;
+        mainMenuLayer = nullptr;
 
         layers.clear();
 
-        auto boardLayer = std::make_unique<BoardLayer>(gameState);
-        BoardLayer* boardLayerPtr = boardLayer.get();
+        auto boardLayerPtr = std::make_unique<BoardLayer>(gameState);
+        boardLayer = boardLayerPtr.get();
 
-        auto playersLayer = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
-        auto* playersLayerPtr = playersLayer.get();
+        auto playersLayerPtr = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
+        playersLayer = playersLayerPtr.get();
 
-        auto infoLayer = std::make_unique<InfoLayer>(gameState);
-        auto* infoLayerPtr = infoLayer.get();
+        auto infoLayerPtr = std::make_unique<InfoLayer>(gameState);
+        infoLayer = infoLayerPtr.get();
 
-        auto overlay = std::make_unique<GameOverlayLayer>(gameState);
+        auto overlayLayerPtr = std::make_unique<GameOverlayLayer>(gameState);
+        overlayLayer = overlayLayerPtr.get();
 
-        layers.push_back(std::move(boardLayer));
-        layers.push_back(std::move(playersLayer));
-        layers.push_back(std::move(infoLayer));
-        layers.push_back(std::move(overlay));
+        layers.push_back(std::move(boardLayerPtr));
+        layers.push_back(std::move(playersLayerPtr));
+        layers.push_back(std::move(infoLayerPtr));
+        layers.push_back(std::move(overlayLayerPtr));
 
         mode = NORMAL;
         waitingNextPlayer = false;
 
         initScene();
-        gameState.addObserver(playersLayerPtr);
-        gameState.addObserver(infoLayerPtr);
+        gameState.addObserver(playersLayer);
+        gameState.addObserver(infoLayer);
 
-        playersLayerPtr->update();
-        infoLayerPtr->update();
+        playersLayer->update();
+        infoLayer->update();
+    }
+
+    void Scene::backToMenu ()
+    {
+        unregisterObservers();
+
+        boardLayer = nullptr;
+        playersLayer = nullptr;
+        infoLayer = nullptr;
+        overlayLayer = nullptr;
+        mainMenuLayer = nullptr;
+
+        layers.clear();
+        mode = NORMAL;
+        waitingNextPlayer = false;
+        statusMessage = "";
+
+        resetGame(engine);
+
+        auto mainMenu = std::make_unique<MainMenuLayer>();
+        mainMenuLayer = mainMenu.get();
+        layers.push_back(std::move(mainMenu));
+
+        initScene();
+    };
+
+    void Scene::handleTransitionClick(sf::Vector2f position)
+    {
+
+        if (!overlayLayer->isButtonClicked(position))
+            return;
+
+        if (engine::Rules::isGameOver(gameState))
+            backToMenu();
+        else
+        {
+            waitingNextPlayer = false;
+            overlayLayer->hide();
+        }
+    }
+
+    void Scene::handleGameClick(sf::Vector2f position)
+    {
+        if (infoLayer->isDoubleMoveButtonClicked(position))
+        {
+            if (mode == NORMAL)
+            {
+                mode = DOUBLE_FIRST;
+                infoLayer->setDoubleMoveMessage("Choose the 1st destination");
+            }
+            else
+                cancelDoubleMove();
+
+            return;
+        }
+
+        int selection = boardLayer->getTransportFromSelection(position);
+
+        if (selection != -1)
+        {
+            onTicketChosen(
+                boardLayer->getSelectedStationId(),
+                ticketFromSelection(selection)
+            );
+        }
+        else
+            boardLayer->selectStationAt(position);
+    }
+
+    void Scene::handleMouseClick(sf::Vector2f position)
+    {
+        if (waitingNextPlayer)
+        {
+            handleTransitionClick(position);
+            return;
+        }
+
+        if (mainMenuLayer)
+        {
+            if (mainMenuLayer->isStartButtonClicked(position))
+                startGame();
+            return;
+        }
+
+        handleGameClick(position);
     }
 
     void Scene::cancelDoubleMove()
     {
         mode = NORMAL;
-        auto* infoLayer = dynamic_cast<InfoLayer*>(layers[2].get());
         infoLayer->setDoubleMoveMessage("");
     }
 
@@ -263,8 +285,6 @@ namespace render {
     {
         const int player = engine.getCurrentPlayerIndex();
         const unsigned int before = engine.getRecord().size();
-
-        auto* infoLayer = dynamic_cast<InfoLayer*>(layers[2].get());
 
         switch (mode)
         {
@@ -321,12 +341,11 @@ namespace render {
         statusMessage = autoPass();
         waitingNextPlayer = true;
 
-        auto* gameOverlay = dynamic_cast<GameOverlayLayer*>(layers[3].get());
         if (engine::Rules::isGameOver(gameState))
-            gameOverlay->showGameOver();
+            overlayLayer->showGameOver();
         else {
             std::string nextPlayerName = gameState.getCurrentPlayer()->getDisplayName();
-            gameOverlay->showTurnTransition(nextPlayerName);
+            overlayLayer->showTurnTransition(nextPlayerName);
         }
     }
 

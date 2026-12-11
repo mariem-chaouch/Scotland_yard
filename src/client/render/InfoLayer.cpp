@@ -185,7 +185,6 @@ namespace render {
         target.draw(title);
 
         std::size_t spriteIndex = 24;
-        std::size_t textIndex = 0;
 
         float y = INFO_START_Y;
 
