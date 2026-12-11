@@ -9,6 +9,7 @@
 #include "../../src/shared/state/GameState.h"
 #include "../../src/shared/engine/Engine.h"
 #include "../../src/shared/state/Observer.h"
+#include "engine/MoveCommand.h"
 
 using namespace render;
 using namespace state;
@@ -163,4 +164,49 @@ BOOST_AUTO_TEST_CASE(TestSceneObserverNotification)
     BOOST_CHECK(
         gameState.getCurrentPlayer() == players[1]
     );
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneRunsAIWhenSet){
+    engine::Engine engine;
+    Scene scene(engine);
+
+    int calls = 0;
+    scene.aiTurn = [&]() -> bool {
+        if (engine.getCurrentPlayerIndex() != 0)
+            return false;
+        auto moves = engine::Rules::getLegalMoves(engine.getState(), 0);
+        if (moves.empty())
+            return false;
+        engine.addCommand(std::make_unique<engine::MoveCommand>(0, moves[0].first, moves[0].second));
+        engine.update();
+        ++calls;
+        return true;
+    };
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+
+    BOOST_CHECK_EQUAL(calls, 1);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneWithoutAIKeepsMrXTurn)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneAIReturningFalseDoesNotLoop)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.aiTurn = []() { return false; };
+
+    BOOST_CHECK_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
 }

@@ -360,3 +360,54 @@ BOOST_AUTO_TEST_CASE(TestDoubleMoveTurnLimit)
   game.setTurn(24);                                       // dernier tour : interdit
   BOOST_CHECK(!Rules::isLegalDoubleMove(game, 0, 49, TaxiTicket, 66, TaxiTicket));
 }
+
+// ---------- getLegalDoubleMoves ----------
+BOOST_AUTO_TEST_CASE(TestLegalDoubleMovesList)
+{
+  Engine engine;
+  placePlayers(engine);                                   // Mister X en 50, tour 1
+  GameState& game = engine.getState();
+
+  auto doubles = Rules::getLegalDoubleMoves(game, 0);
+  BOOST_CHECK(!doubles.empty());
+  // Chaque double renvoyé doit être accepté par isLegalDoubleMove
+  for (const auto& d : doubles)
+    BOOST_CHECK(Rules::isLegalDoubleMove(game, 0,
+        std::get<0>(d), std::get<1>(d), std::get<2>(d), std::get<3>(d)));
+  // Un exemple connu : 50 -> 49 -> 66 en taxi
+  BOOST_CHECK(std::find(doubles.begin(), doubles.end(),
+      std::make_tuple(49, TaxiTicket, 66, TaxiTicket)) != doubles.end());
+  // La simulation n'a pas déplacé Mister X
+  BOOST_CHECK_EQUAL(game.getPlayers()[0]->getCurrentStationId(), 50);
+}
+
+BOOST_AUTO_TEST_CASE(TestLegalDoubleMovesDetectiveOrUnknown)
+{
+  Engine engine;
+  placePlayers(engine);
+  GameState& game = engine.getState();
+  BOOST_CHECK(Rules::getLegalDoubleMoves(game, 1).empty());    // détective
+  BOOST_CHECK(Rules::getLegalDoubleMoves(game, 99).empty());   // inconnu
+  BOOST_CHECK(Rules::getLegalDoubleMoves(game, -1).empty());
+}
+
+BOOST_AUTO_TEST_CASE(TestLegalDoubleMovesNoDoubleTicket)
+{
+  Engine engine;
+  placePlayers(engine);
+  GameState& game = engine.getState();
+  MrX* mrx = dynamic_cast<MrX*>(game.getPlayers()[0]);
+  BOOST_REQUIRE(mrx != nullptr);
+  for (int i = 0; i < 10 && mrx->hasDoubleTicket(); i++)
+    mrx->use_double_ticket();
+  BOOST_CHECK(Rules::getLegalDoubleMoves(game, 0).empty());
+}
+
+BOOST_AUTO_TEST_CASE(TestLegalDoubleMovesLastTurn)
+{
+  Engine engine;
+  placePlayers(engine);
+  GameState& game = engine.getState();
+  game.setTurn(24);                                       // pas de double au dernier tour
+  BOOST_CHECK(Rules::getLegalDoubleMoves(game, 0).empty());
+}
