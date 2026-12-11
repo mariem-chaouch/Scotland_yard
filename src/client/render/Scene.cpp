@@ -266,6 +266,10 @@ namespace render {
 
         playersLayerPtr->update();
         infoLayerPtr->update();
+
+        if (runAI()) {
+            afterMoveAccepted();
+        }
     }
 
     void Scene::cancelDoubleMove()
@@ -349,7 +353,14 @@ namespace render {
     // Après un coup accepté : les joueurs bloqués passent, puis écran de transition
     void Scene::afterMoveAccepted()
     {
-        statusMessage = autoPass();
+        statusMessage.clear();
+        bool progressed;
+        do {
+            progressed = runAI();
+            std::string passes = autoPass();
+            statusMessage += passes;
+            progressed = progressed || !passes.empty();
+        } while (progressed && !engine::Rules::isGameOver(gameState));
         waitingNextPlayer = true;
 
         auto* gameOverlay = dynamic_cast<GameOverlayLayer*>(layers[3].get());
@@ -382,5 +393,13 @@ namespace render {
             message += line + "\n";
         }
         return message;
+    }
+
+    bool Scene::runAI()
+    {
+        bool played = false;
+        while (aiTurn && !engine::Rules::isGameOver(gameState) && aiTurn())
+            played = true;
+        return played;
     }
 }
