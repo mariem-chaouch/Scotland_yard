@@ -28,6 +28,7 @@ namespace render {
         for (const auto& color : colors)
         {
             loadTextureFromFile("player_" + color + ".png");
+            sprites.emplace_back(*textures.back());
         }
         update();
     }
@@ -157,19 +158,19 @@ namespace render {
         const float x = bounds.left + position.x * bounds.width;
         const float y = bounds.top + position.y * bounds.height;
 
-        sf::Sprite pawn(*textures[textureIndex]);
+        sf::Sprite* pawn = &sprites[textureIndex];
 
         // Center the texture on the station
-        const sf::FloatRect spriteBounds = pawn.getLocalBounds();
+        const sf::FloatRect spriteBounds = pawn->getLocalBounds();
 
-        pawn.setOrigin(
+        pawn->setOrigin(
             spriteBounds.left + spriteBounds.width / 2.f,
             spriteBounds.top + spriteBounds.height / 2.f + 6
         );
 
-        pawn.setPosition(x, y);
+        pawn->setPosition(x, y);
 
-        target.draw(pawn);
+        target.draw(*pawn);
 
         drawMarkers(target, bounds, x, y, color);
     }
