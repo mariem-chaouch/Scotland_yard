@@ -108,6 +108,33 @@ std::vector<std::pair<int, state::Ticket>> Rules::getLegalMoves(const state::Gam
     return moves;
 }
 
+    // Tous les coups doubles possibles de Mister X : (dest1, ticket1, dest2, ticket2)
+    std::vector<std::tuple<int, state::Ticket, int, state::Ticket>>
+    Rules::getLegalDoubleMoves(const state::GameState& game, int playerId) {
+        std::vector<std::tuple<int, state::Ticket, int, state::Ticket>> doubles;
+        std::vector<state::Player*> players = game.getPlayers();
+        if (playerId < MRX_INDEX || playerId >= (int) players.size())
+            return doubles;
+        const auto* mrx = dynamic_cast<const state::MrX*>(players[playerId]);
+        if (mrx == nullptr || !mrx->hasDoubleTicket())
+            return doubles;                                 // détective ou plus de ticket double
+
+        const state::Ticket tickets[] = { state::TaxiTicket, state::BusTicket,
+                                          state::TrainTicket, state::BlackTicket };
+
+        for (const auto& first : getLegalMoves(game, playerId)) {
+            std::vector<int> neighbors = game.getBoard().getNeighbors(first.first);
+            std::sort(neighbors.begin(), neighbors.end());
+            neighbors.erase(std::unique(neighbors.begin(), neighbors.end()), neighbors.end());
+
+            for (int n : neighbors)
+                for (state::Ticket t : tickets)
+                    if (isLegalDoubleMove(game, playerId, first.first, first.second, n, t))
+                        doubles.emplace_back(first.first, first.second, n, t);
+        }
+        return doubles;
+    }
+
 // Mister X se montre-t-il à la fin de ce tour ?
 bool Rules::isRevealTurn(int turn) {
     return std::find(REVEAL_TURNS.begin(), REVEAL_TURNS.end(), turn) != REVEAL_TURNS.end();
@@ -255,5 +282,4 @@ bool Rules::isLegalStart(state::GameState& game, int playerId, int station) {
         deck.resize(nbPlayers);
         return deck;
     }
-
 }
