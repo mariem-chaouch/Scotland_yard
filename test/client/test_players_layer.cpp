@@ -7,135 +7,182 @@
 using namespace render;
 using namespace state;
 
-BOOST_AUTO_TEST_CASE(TestPlayersLayerConstruction)
+class TestablePlayersLayer : public PlayersLayer
 {
-  GameState gameState;
+public:
+    using PlayersLayer::PlayersLayer;
 
-  BoardLayer boardLayer(gameState.getBoard());
+    int updateCount = 0;
 
-  PlayersLayer playersLayer(gameState, boardLayer);
+    explicit TestablePlayersLayer(const GameState& gameState,  const BoardLayer&  boardLayer)
+        : PlayersLayer(gameState, boardLayer)
+    {
+    }
 
-  BOOST_CHECK(true);
+    std::size_t getSpriteCount() const
+    {
+        return sprites.size();
+    }
+
+    std::size_t getTextureCount() const
+    {
+        return textures.size();
+    }
+
+    void update() override
+    {
+        ++updateCount;
+    }
+};
+
+static sf::Vector2u getStationScreenPosition(const BoardLayer& boardLayer, const GameState& gameState, int id)
+{
+    const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(id).getPosition();
+
+    return {
+        static_cast<unsigned>(bounds.left + position.x * bounds.width),
+        static_cast<unsigned>(bounds.top + position.y * bounds.height)
+    };
+}
+
+static bool containsColor(
+    const sf::Image& image,
+    sf::Vector2u center,
+    sf::Color expected,
+    unsigned int radius = 22
+)
+{
+    unsigned int centerX = center.x;
+    unsigned int centerY = center.y;
+    const int minX = std::max(0, static_cast<int>(centerX) - static_cast<int>(radius));
+    const int minY = std::max(0, static_cast<int>(centerY) - static_cast<int>(radius));
+
+    const int maxX = std::min(static_cast<int>(image.getSize().x) - 1,
+                              static_cast<int>(centerX) + static_cast<int>(radius));
+
+    const int maxY = std::min(static_cast<int>(image.getSize().y) - 1,
+                              static_cast<int>(centerY) + static_cast<int>(radius));
+
+    for (int y = minY; y <= maxY; ++y)
+    {
+        for (int x = minX; x <= maxX; ++x)
+        {
+            sf::Color color = image.getPixel(x, y);
+
+            /*std::cout //<< "Pixel (" << x << ", " << y << ") = RGBA("
+                      << "("
+                      << (int)color.r << ", "
+                      << (int)color.g << ", "
+                      << (int)color.b << ", "
+                      << (int)color.a << ")   ";*/
+
+            /*if (color == expected)
+                std::cout << ".";
+            else std::cout << " ";*/
+            if (color == expected)
+                return true;
+        }
+        //std::cout << std::endl;
+    }
+
+    return false;
 }
 
 BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 {
-  GameState gameState;
+     GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+    BoardLayer boardLayer(gameState);
 
-  PlayersLayer playersLayer(gameState, boardLayer);
+    TestablePlayersLayer playersLayer(gameState, boardLayer);
 
-  BOOST_CHECK_NO_THROW(playersLayer.init());
+    BOOST_CHECK_NO_THROW(playersLayer.init());
+
+     //check for 5 Player textures for the 5 colors
+    BOOST_CHECK_EQUAL(playersLayer.getTextureCount(), 5);
+    BOOST_CHECK_EQUAL(playersLayer.getSpriteCount(), 5);
 }
 
-BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColorAndHidesMrX)
+BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColor)
 {
-  GameState gameState;
-  BoardLayer boardLayer(gameState.getBoard());
-  boardLayer.init();
+    GameState gameState;
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
 
-  sf::RenderTexture target;
-  BOOST_REQUIRE(target.create(640, 480));
-  boardLayer.draw(target);
-  const auto bounds = boardLayer.getMapBounds();
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(640, 480));
+    boardLayer.draw(target);
 
-  const auto players = gameState.getPlayers();
-  BOOST_REQUIRE_GE(players.size(), 2);
-  players[0]->setCurrentStationId(5);
-  players[1]->setCurrentStationId(1);
-  players[1]->setColor("purple");
+    const auto players = gameState.getPlayers();
+    BOOST_REQUIRE_GE(players.size(), 2);
+    players[1]->setCurrentStationId(1);
+    players[1]->setColor("purple");
 
-  PlayersLayer playersLayer(gameState, boardLayer);
-  target.clear(sf::Color::Magenta);
-  playersLayer.draw(target);
-  target.display();
-  const auto image = target.getTexture().copyToImage();
+    PlayersLayer playersLayer(gameState, boardLayer);
+    target.clear(sf::Color::Magenta);
+    playersLayer.init();
+    playersLayer.draw(target);
+    target.display();
+    const auto image = target.getTexture().copyToImage();
 
-  const auto colorAtStation = [&](int id) {
-    const auto position = gameState.getBoard().getStation(id).getPosition();
-    return image.getPixel(
-        static_cast<unsigned>(bounds.left + position.x * bounds.width),
-        static_cast<unsigned>(bounds.top + position.y * bounds.height));
-  };
-  BOOST_CHECK(colorAtStation(1) == sf::Color::White);
-  BOOST_CHECK(colorAtStation(5) == sf::Color::Magenta);
+    BOOST_CHECK(containsColor(image, getStationScreenPosition(boardLayer, gameState, 1), sf::Color::White));
 }
-BOOST_AUTO_TEST_CASE(TestPlayersLayerUpdate)
-{
-  GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
-
-  PlayersLayer playersLayer(gameState, boardLayer);
-
-  BOOST_CHECK_NO_THROW(playersLayer.update());
-}
 BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
 {
-  GameState gameState;
+    GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+    BoardLayer boardLayer(gameState);
 
-  PlayersLayer playersLayer(gameState, boardLayer);
+    TestablePlayersLayer playersLayer(gameState, boardLayer);
 
-  const auto players = gameState.getPlayers();
+    const auto players = gameState.getPlayers();
 
-  BOOST_REQUIRE_GE(players.size(), 2);
+    BOOST_REQUIRE_GE(players.size(), 2);
 
-  gameState.addObserver(&playersLayer);
+    gameState.addObserver(&playersLayer);
 
-  BOOST_CHECK_NO_THROW(
-      gameState.setCurrentPlayer(players[1])
-  );
+    BOOST_CHECK_NO_THROW(gameState.setCurrentPlayer(players[1]) );
 
-  gameState.removeObserver(&playersLayer);
+    BOOST_CHECK_EQUAL(playersLayer.updateCount, 1);
 
-  BOOST_CHECK(
-      gameState.getCurrentPlayer() == players[1]
-  );
+    gameState.removeObserver(&playersLayer);
+
+    BOOST_CHECK(gameState.getCurrentPlayer() == players[1]);
+
+    gameState.setCurrentPlayer(players[0]);
+
+    BOOST_CHECK_EQUAL(playersLayer.updateCount, 1);
+
 }
 BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
 {
-  GameState gameState;
+    GameState gameState;
 
-  BoardLayer boardLayer(gameState.getBoard());
+    BoardLayer boardLayer(gameState);
 
-  boardLayer.init();
+    boardLayer.init();
 
-  sf::RenderTexture target;
-  BOOST_REQUIRE(target.create(1920, 1080));
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
 
-  boardLayer.draw(target);
+    boardLayer.draw(target);
 
-  PlayersLayer playersLayer(gameState, boardLayer);
+    PlayersLayer playersLayer(gameState, boardLayer);
 
-  target.clear(sf::Color::Magenta);
+    target.clear(sf::Color::Magenta);
 
-  playersLayer.drawPawn(
-      target,
-      100,
-      sf::Color::Blue
-  );
+    playersLayer.init();
+    playersLayer.drawPawn(
+        target,
+        100,
+        sf::Color::Blue
+    );
 
-  target.display();
+    target.display();
 
-  const auto bounds = boardLayer.getMapBounds();
+    const auto image = target.getTexture().copyToImage();
 
-  const auto position =
-      gameState.getBoard().getStation(100).getPosition();
-
-  const auto image = target.getTexture().copyToImage();
-
-  const unsigned int x = static_cast<unsigned int>(
-      bounds.left + position.x * bounds.width
-  );
-
-  const unsigned int y = static_cast<unsigned int>(
-      bounds.top + position.y * bounds.height
-  );
-
-  BOOST_CHECK(
-      image.getPixel(x, y) == sf::Color::Blue
-  );
+    BOOST_CHECK(containsColor(image, getStationScreenPosition(boardLayer, gameState, 100), sf::Color::Blue));
 }

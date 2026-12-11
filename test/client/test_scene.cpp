@@ -29,7 +29,7 @@ static void unregisterObservers(Scene& scene)
 BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     BOOST_CHECK(scene.window.isOpen());
@@ -45,7 +45,7 @@ BOOST_AUTO_TEST_CASE(TestSceneConstruction)
 BOOST_AUTO_TEST_CASE(TestSceneInitialization)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     BOOST_CHECK_NO_THROW(scene.initScene());
@@ -54,7 +54,7 @@ BOOST_AUTO_TEST_CASE(TestSceneInitialization)
 BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.initScene());
@@ -65,7 +65,7 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
 BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     scene.window.close();
@@ -78,14 +78,14 @@ BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
 BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
 
     unregisterObservers(scene);
 
-    BOOST_REQUIRE_EQUAL(scene.layers.size(), 3);
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 4);
 
     BOOST_CHECK(
         dynamic_cast<BoardLayer*>(
@@ -106,7 +106,7 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 {
     engine::Engine engine;
-    GameState& gameState = engine.getState();
+
     Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
@@ -116,7 +116,7 @@ BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 
     unregisterObservers(scene);
 
-    BOOST_CHECK_EQUAL(scene.layers.size(), 3);
+    BOOST_CHECK_EQUAL(scene.layers.size(), 4);
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneDrawGame)

@@ -1,6 +1,5 @@
 #include <boost/test/unit_test.hpp>
 #include <SFML/Graphics.hpp>
-#include <algorithm>
 
 #include "state.h"
 #include "../../src/client/render/InfoLayer.h"
@@ -44,7 +43,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerInitialization)
 
     BOOST_REQUIRE_NO_THROW(layer.init());
 
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
+    BOOST_CHECK_EQUAL(layer.getTextureCount(), 10);
     BOOST_CHECK_GE(layer.getSpriteCount(), 24);
 }
 
@@ -116,7 +115,7 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerRepeatedUpdate)
 
     layer.init();
 
-    const auto initialCount = layer.getSpriteCount();
+    const auto initialSpriteCount = layer.getSpriteCount();
 
     for (int i = 0; i < 5; ++i)
     {
@@ -124,11 +123,21 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerRepeatedUpdate)
 
         BOOST_CHECK_EQUAL(
             layer.getSpriteCount(),
-            initialCount
+            initialSpriteCount
         );
     }
 
-    BOOST_CHECK_EQUAL(layer.getTextureCount(), 9);
+    const auto initialTextureCount = layer.getTextureCount();
+
+    for (int i = 0; i < 5; ++i)
+    {
+        layer.update();
+
+        BOOST_CHECK_EQUAL(
+            layer.getTextureCount(),
+            initialTextureCount
+        );
+    }
 }
 
 BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
@@ -145,20 +154,21 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerDisplaysAllPlayersTickets)
         if (!player)
             continue;
 
-        for (int i = 0; i < 4; ++i)
+        const bool isMrX = dynamic_cast<MrX*>(player);
+        for (int ticket = 0; ticket < 4; ++ticket)
         {
-            if (i == Ticket::BlackTicket &&
-                !dynamic_cast<MrX*>(player))
-            {
+            if (ticket == BlackTicket && !isMrX)
                 continue;
-            }
 
-            if (player->getNbOfTickets(
-                    static_cast<Ticket>(i)) != -1)
-            {
-                ++expectedSprites;
-            }
+            auto nbTicket = player->getNbOfTickets(static_cast<Ticket>(ticket));
+            if (nbTicket == -1 || (isMrX && ticket != BlackTicket))
+                continue;
+                //std::cout<<player->getColor() << "\t" << player->getNbOfTickets(static_cast<Ticket>(i)) << "\t";
+            ++expectedSprites;
         }
+
+        if (isMrX)
+            ++expectedSprites;
     }
 
     BOOST_CHECK_EQUAL(

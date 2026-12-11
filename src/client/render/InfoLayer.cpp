@@ -81,7 +81,6 @@ namespace render {
                     continue;
 
                 sprites.emplace_back(*textures[5 + i]);
-                std::cout << "added" << i << std::endl;
             }
 
             if (isMrX)

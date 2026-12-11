@@ -267,7 +267,7 @@ namespace render {
 
         hideSelection();
 
-        // 0 = taxi, 1 = noir, 2 = bus, 3 = train (seulement si la roue en a 4)
+        // 0 = taxi, 1 = noir, 2 = train, 3 = bus (seulement si la roue en a 4)
         return std::min(static_cast<int>(angle / sector), maxIndex);
 
     }
