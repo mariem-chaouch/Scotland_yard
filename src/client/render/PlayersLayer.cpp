@@ -1,10 +1,10 @@
-#include <iostream>
+#include <algorithm>
 #include <string>
 
 #include "PlayersLayer.h"
 #include "state/Detective.h"
 #include "state/MrX.h"
-
+#include "BoardLayer.h"
 #include <SFML/Graphics.hpp>
 
 namespace render {
@@ -30,6 +30,7 @@ namespace render {
             loadTextureFromFile("player_" + color + ".png");
             sprites.emplace_back(*textures.back());
         }
+        update();
     }
 
     static sf::Color toSfColor(const std::string& name)
@@ -39,6 +40,26 @@ namespace render {
         if (name == "green")  return sf::Color::Green;
         if (name == "yellow") return sf::Color::Yellow;
         return sf::Color::White;
+    }
+
+    static void drawMarkers(sf::RenderTarget& target, const sf::FloatRect& bounds,
+                            float x, float y, sf::Color color)
+    {
+        sf::ConvexShape bottomMarker(3);
+        bottomMarker.setPoint(0, {MARKER_SIZE, 0.f});
+        bottomMarker.setPoint(1, {0.f, MARKER_SIZE});
+        bottomMarker.setPoint(2, {MARKER_SIZE * 2.f, MARKER_SIZE});
+        bottomMarker.setFillColor(color);
+        bottomMarker.setPosition(x - MARKER_SIZE, bounds.top + bounds.height);
+        target.draw(bottomMarker);
+
+        sf::ConvexShape leftMarker(3);
+        leftMarker.setPoint(0, {MARKER_SIZE, MARKER_SIZE});
+        leftMarker.setPoint(1, {0.f, 0.f});
+        leftMarker.setPoint(2, {0.f, MARKER_SIZE * 2.f});
+        leftMarker.setFillColor(color);
+        leftMarker.setPosition(bounds.left - MARKER_SIZE, y - MARKER_SIZE);
+        target.draw(leftMarker);
     }
 
 
@@ -118,42 +139,11 @@ namespace render {
 
         target.draw(*pawn);
 
-        // Bottom marker (points upward)
-        sf::ConvexShape bottomMarker(3);
-
-        bottomMarker.setPoint(0, {MARKER_SIZE, 0.f});
-        bottomMarker.setPoint(1, {0.f, MARKER_SIZE});
-        bottomMarker.setPoint(2, {MARKER_SIZE * 2.f, MARKER_SIZE});
-
-        bottomMarker.setFillColor(color);
-
-        bottomMarker.setPosition(
-            x - MARKER_SIZE,
-            bounds.top + bounds.height
-        );
-
-        target.draw(bottomMarker);
-
-        // Left marker (points right)
-        sf::ConvexShape leftMarker(3);
-
-        leftMarker.setPoint(0, {MARKER_SIZE, MARKER_SIZE});
-        leftMarker.setPoint(1, {0.f, 0.f});
-        leftMarker.setPoint(2, {0.f, MARKER_SIZE * 2.f });
-
-        leftMarker.setFillColor(color);
-
-        leftMarker.setPosition(
-            bounds.left - MARKER_SIZE,
-            y - MARKER_SIZE
-        );
-
-        target.draw(leftMarker);
+        drawMarkers(target, bounds, x, y, color);
     }
 
     void PlayersLayer::update()
     {
-        std::cout << "PlayersLayer notified" << std::endl;
     }
 
 }

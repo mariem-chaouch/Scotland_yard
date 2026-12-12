@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include "render.h"
+#include "ai/RandomAI.h"
 // The following lines are here to check that SFML is installed and working
 #include <SFML/Graphics.hpp>
 
@@ -30,6 +31,19 @@ static string ticketName(Ticket t) {
     }
 }
 
+using Controllers = std::vector<std::unique_ptr<ai::AI>>;   // nullptr = humain
+
+// Fait jouer l'IA du joueur courant. false si c'est un humain, ou si le coup est refusé.
+static bool playAITurn(engine::Engine& engine, Controllers& ctrl) {
+    const int p = engine.getCurrentPlayerIndex();
+    if (p >= (int) ctrl.size() || !ctrl[p])
+        return false;
+    const auto before = engine.getRecord().size();
+    engine.addCommand(ctrl[p]->run(engine, p));
+    engine.update();
+    return engine.getRecord().size() > before;   // refus => false, pas de boucle infinie
+}
+
 // Nom lisible d'un joueur : 0 = Mister X, puis les détectives
 static string playerName(int i) {
     return (i == 0) ? "Mister X" : "Detective " + to_string(i);
@@ -49,7 +63,12 @@ static void runRender(unsigned int seed) {
         engine.update();
         cout << playerName(i) << " commence en " << starts[i] << endl;
     }
+
+    Controllers ctrl(nbPlayers);                 // tout à nullptr = humains
+    ctrl[0] = std::make_unique<ai::RandomAI>(engine.getState(), seed);   // Mister X = IA
+
     Scene scene(engine);
+    scene.aiTurn = [&]() { return playAITurn(engine, ctrl); };
     scene.runScene();
 }
 // Mode "board" : l'ancien test du plateau
@@ -135,6 +154,39 @@ static void runEngineDemo(unsigned int seed) {
     cout << engine.getRecord().size() << " coups enregistrés dans record.json" << endl;
 }
 
+static engine::Winner playAIGame(unsigned int seed) {
+    engine::Engine engine;                       // Engine neuf à chaque partie
+    engine.init();
+    state::GameState& game = engine.getState();
+    const int nb = (int) game.getPlayers().size();
+
+    std::vector<int> starts = engine::Rules::drawStartStations(nb, seed);
+    for (int i = 0; i < nb; i++) {
+        engine.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+        engine.update();
+    }
+
+    Controllers ctrl;
+    for (int i = 0; i < nb; i++)
+        ctrl.push_back(std::make_unique<ai::RandomAI>(game, seed + i));
+
+    while (!engine::Rules::isGameOver(game) && playAITurn(engine, ctrl)) {}
+    return engine::Rules::getWinner(game);
+}
+
+static void runAIBatch(int nbGames, unsigned int seed) {
+    int mrx = 0, det = 0, none = 0;
+    for (int g = 0; g < nbGames; g++) {
+        switch (playAIGame(seed + g * 100)) {
+            case engine::MRX:        mrx++; break;
+            case engine::DETECTIVES: det++; break;
+            default:                 none++; break;
+        }
+    }
+    std::cout << nbGames << " parties : Mister X " << mrx
+              << ", détectives " << det << ", interrompues " << none << std::endl;
+}
+
 int main(int argc, char* argv[])
 {
     string mode = (argc >= 2) ? argv[1] : "render";
@@ -144,6 +196,8 @@ int main(int argc, char* argv[])
         runEngineDemo(seed);
     } else if (mode == "board") {
         runBoardDemo();
+    } else if (mode == "ai") {
+        runAIBatch(argc >= 3 ? stoi(argv[2]) : 1000, 42);
     } else {
         unsigned int seed = (argc >= 3) ? stoul(argv[2]) : random_device{}();
         runRender(seed);

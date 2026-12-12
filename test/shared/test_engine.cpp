@@ -231,4 +231,59 @@ BOOST_AUTO_TEST_CASE(TestDoubleMoveExecuteIllegal)
   BOOST_CHECK_EQUAL(engine.getState().getTurn(), 3);
 }
 
+BOOST_AUTO_TEST_CASE(TestDoubleMoveWithBlackTickets)
+{
+  Engine engine;
+  placeAll(engine);                                           // Mister X en 50, tour 1
+  MrX* mrx = dynamic_cast<MrX*>(engine.getState().getPlayers()[0]);
+  BOOST_REQUIRE(mrx != nullptr);
 
+  engine.addCommand(std::make_unique<DoubleMoveCommand>(0, 49, BlackTicket, 66, BlackTicket));
+  engine.update();
+
+  BOOST_CHECK_EQUAL(stationOf(engine, 0), 66);
+  BOOST_CHECK_EQUAL(mrx->getNbOfTickets(BlackTicket), 3);     // 5 - 2
+  BOOST_CHECK_EQUAL(mrx->getNbDoubleTicket(), 1);            // 2 - 1
+
+  auto history = mrx->getHistory();
+  BOOST_REQUIRE_EQUAL(history.size(), 2u);                    // un coup double = 2 entrées
+  BOOST_CHECK(history[0].second == BlackTicket);
+  BOOST_CHECK(history[1].second == BlackTicket);
+}
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveRecord)
+{
+  Engine engine;
+  placeAll(engine);
+  engine.addCommand(std::make_unique<DoubleMoveCommand>(0, 49, TaxiTicket, 66, TaxiTicket));
+  engine.update();
+
+  BOOST_REQUIRE_EQUAL(engine.getRecord().size(), 6u);         // 5 placements + 1 coup double
+  const auto entry = engine.getRecord()[5];
+  BOOST_CHECK_EQUAL(entry["type"].asInt(), (int) DOUBLE_MOVE);
+  BOOST_CHECK_EQUAL(entry["player"].asInt(), 0);
+  BOOST_CHECK_EQUAL(entry["first"]["destination"].asInt(), 49);
+  BOOST_CHECK_EQUAL(entry["second"]["destination"].asInt(), 66);
+}
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveCommandGetters)
+{
+  DoubleMoveCommand dm(0, 49, TaxiTicket, 66, BusTicket);
+  BOOST_CHECK(dm.getCommandType() == DOUBLE_MOVE);
+  BOOST_CHECK_EQUAL(dm.getPlayerId(), 0);
+  BOOST_CHECK_EQUAL(dm.serialize()["player"].asInt(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(TestDoubleMoveRevealOnSecondMove)
+{
+  Engine engine;
+  placeAll(engine);
+  engine.getState().setTurn(2);                               // 1er coup au tour 2, 2e au tour 3 (révélation)
+
+  engine.addCommand(std::make_unique<DoubleMoveCommand>(0, 49, TaxiTicket, 66, TaxiTicket));
+  engine.update();
+
+  MrX* mrx = dynamic_cast<MrX*>(engine.getState().getPlayers()[0]);
+  BOOST_REQUIRE(mrx != nullptr);
+  BOOST_CHECK_EQUAL(mrx->getLastKnownStationId(), 66);        // révélé à la fin du 2e coup
+}

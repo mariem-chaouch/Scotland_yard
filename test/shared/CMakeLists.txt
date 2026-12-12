@@ -7,7 +7,9 @@ add_custom_test(connection)
 
 add_custom_test(board)
 add_custom_test(engine)
+add_custom_test(observer)
 
 # vim: set sw=2 sts=2 et:
 
 add_custom_test(rules)
+add_custom_test(ai)

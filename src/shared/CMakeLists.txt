@@ -15,7 +15,8 @@ add_library(${lib_shared_target} STATIC ${shared_sources} ${jsoncpp_sources}
         state/GameState.cpp
         state/Observer.cpp
         state/Observable.cpp
-        ai/RandomAI.cpp)
+        ai/RandomAI.cpp
+        ai/AI.cpp)
 add_dependencies(${lib_shared_target} generate-headers)
 target_include_directories(${lib_shared_target} PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}

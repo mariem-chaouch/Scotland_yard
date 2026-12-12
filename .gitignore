@@ -5,6 +5,7 @@ build*
 bin
 nbproject
 src/**/*.h
+!src/client/TransportSelection.h
 .idea
 *.autosave
 tmp

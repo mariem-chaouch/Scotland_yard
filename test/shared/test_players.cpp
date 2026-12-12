@@ -154,3 +154,38 @@ BOOST_AUTO_TEST_CASE(TestDetectiveUsesAllTaxiTickets)
   d.useTransportTicket(TaxiTicket);
   BOOST_CHECK(!(d.getNbOfTickets(TaxiTicket) > 0));
 }
+
+BOOST_AUTO_TEST_CASE(TestMrXDoubleTicketCounter)
+{
+  MrX x("noir");
+  BOOST_CHECK_EQUAL(x.getNbDoubleTicket(), 2);
+  x.use_double_ticket();
+  BOOST_CHECK_EQUAL(x.getNbDoubleTicket(), 1);
+  x.use_double_ticket();
+  x.use_double_ticket();                    // ne passe pas sous 0
+  BOOST_CHECK_EQUAL(x.getNbDoubleTicket(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(TestMrXTicketCounters)
+{
+  MrX x("noir");
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(BlackTicket), 5);
+  x.useTransportTicket(BlackTicket);
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(BlackTicket), 4);
+
+  // taxi, bus et métro : pioche commune, le compteur reste à 1
+  x.useTransportTicket(TaxiTicket);
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(TaxiTicket), 1);
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(BusTicket), 1);
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(TrainTicket), 1);
+
+  BOOST_CHECK_EQUAL(x.getNbOfTickets(static_cast<Ticket>(99)), -1);   // ticket inconnu
+}
+
+BOOST_AUTO_TEST_CASE(TestMrXLastKnownStation)
+{
+  MrX x("noir");
+  BOOST_CHECK_EQUAL(x.getLastKnownStationId(), 0);   // jamais vu
+  x.setLastKnownStationId(42);
+  BOOST_CHECK_EQUAL(x.getLastKnownStationId(), 42);
+}
