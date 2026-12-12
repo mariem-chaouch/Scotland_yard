@@ -65,64 +65,31 @@ namespace render {
 
     void PlayersLayer::draw(sf::RenderTarget& target)
     {
-        // update() only invalidates the cache. Build it lazily here, when the
-        // current state is actually needed for rendering.
-        if (sprites.empty() && textures.size() >= 5)
+        const auto currentPlayer = gameState.getCurrentPlayer();
+
+        // AFFICHAGE DES DETECTIVES
+        for (auto* player : gameState.getPlayers())
         {
-            const auto currentPlayer = gameState.getCurrentPlayer();
-            for (auto* player : gameState.getPlayers())
-            {
-                sf::Sprite pawn;
-                if (player != nullptr)
-                {
-                    int stationId = player->getCurrentStationId();
-                    if (auto* mrX = dynamic_cast<state::MrX*>(player))
-                        stationId = player == currentPlayer
-                            ? mrX->getCurrentStationId()
-                            : mrX->getLastKnownStationId();
-
-                    if (stationId != state::MrX::NEVER_SEEN)
-                    {
-                        std::size_t textureIndex = 4;
-                        const std::string colorName = player->getColor();
-                        if (colorName == "blue") textureIndex = 0;
-                        else if (colorName == "red") textureIndex = 1;
-                        else if (colorName == "green") textureIndex = 2;
-                        else if (colorName == "yellow") textureIndex = 3;
-
-                        pawn.setTexture(*textures[textureIndex]);
-                        const auto& station = gameState.getBoard().getStation(stationId);
-                        const auto position = station.getPosition();
-                        pawn.setOrigin(pawn.getLocalBounds().width / 2.f,
-                                       pawn.getLocalBounds().height / 2.f + 6.f);
-                        pawn.setPosition(position.x, position.y);
-                    }
-                }
-                sprites.push_back(std::move(pawn));
-            }
-        }
-
-        const auto bounds = boardLayer.getMapBounds();
-        const auto players = gameState.getPlayers();
-        const std::size_t count = std::min(players.size(), sprites.size());
-
-        for (std::size_t i = 0; i < count; ++i)
-        {
-            sf::Sprite pawn = sprites[i];
-            if (pawn.getTexture() == nullptr || players[i] == nullptr)
+            if (player == nullptr)
                 continue;
 
-            // The cache stores normalized station coordinates. Map bounds
-            // change when the window is drawn or resized, so resolve pixels
-            // here rather than during update().
-            const sf::Vector2f normalizedPosition = pawn.getPosition();
-            const sf::Vector2f position(
-                bounds.left + normalizedPosition.x * bounds.width,
-                bounds.top + normalizedPosition.y * bounds.height);
-            pawn.setPosition(position);
-            target.draw(pawn);
-            const sf::Color color = toSfColor(players[i]->getColor());
-            drawMarkers(target, bounds, position.x, position.y, color);
+            if (auto* mrx = dynamic_cast<state::MrX*>(player)) {
+                const int stationId = (player == currentPlayer)
+                    ? mrx->getCurrentStationId()
+                    : mrx->getLastKnownStationId();
+
+                if (stationId == state::MrX::NEVER_SEEN)
+                    continue;
+
+                drawPawn(target, stationId, sf::Color::White);
+            }
+            else {
+                drawPawn(
+                    target,
+                    player->getCurrentStationId(),
+                    toSfColor(player->getColor())
+                );
+            }
         }
     }
 
@@ -177,9 +144,6 @@ namespace render {
 
     void PlayersLayer::update()
     {
-        // Mark cached sprites stale. draw() rebuilds them from GameState on
-        // the next frame.
-        sprites.clear();
     }
 
 }

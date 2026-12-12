@@ -26,7 +26,7 @@ namespace render {
         sf::Text messageText;
         sf::Text buttonText;
 
-        OverlayType type = OverlayType::NONE;
+        OverlayType type = NONE;
 
         void centerText(sf::Text& text, float x, float y)
         {
@@ -170,18 +170,6 @@ namespace render {
         );
 
         target.draw(buttonText);
-
-        // Keyboard hint
-        sf::Text hint("(or press Enter)", font, 18);
-        hint.setFillColor(TEXT_COLOR);
-
-        centerText(
-            hint,
-            centerX,
-            centerY + 40.f + BUTTON_HEIGHT + 30.f
-        );
-
-        target.draw(hint);
     }
 
     bool GameOverlayLayer::isButtonClicked(
