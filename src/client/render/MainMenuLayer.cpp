@@ -6,6 +6,8 @@
 namespace render {
 
     const sf::Vector2f START_BUTTON_POS = {1200,700};
+    constexpr int BACKGROUND_INDEX = 0;
+    constexpr int START_BUTTON_INDEX = 1;
 
     MainMenuLayer::MainMenuLayer(){}
 
@@ -22,18 +24,18 @@ namespace render {
 
     void MainMenuLayer::draw(sf::RenderTarget& target)
     {
-        FitSpriteToCenter(sprites[0], target);
+        FitSpriteToCenter(sprites[BACKGROUND_INDEX], target);
 
-        target.draw(sprites[0]);
+        target.draw(sprites[BACKGROUND_INDEX]);
 
-        sprites[1].setPosition(START_BUTTON_POS.x, START_BUTTON_POS.y);
+        sprites[START_BUTTON_INDEX].setPosition(START_BUTTON_POS.x, START_BUTTON_POS.y);
 
-        target.draw(sprites[1]);
+        target.draw(sprites[START_BUTTON_INDEX]);
 
     }
 
     bool MainMenuLayer::isStartButtonClicked(sf::Vector2f position)
     {
-        return sprites[1].getGlobalBounds().contains(position);
+        return sprites[START_BUTTON_INDEX].getGlobalBounds().contains(position);
     }
 }
