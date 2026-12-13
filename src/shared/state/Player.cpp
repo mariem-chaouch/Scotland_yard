@@ -5,9 +5,9 @@
 
 namespace state {
 
-    Player::Player(std::string color) : color(color), currentStationId(0) {}
+    Player::Player(const std::string& color) : color(color), currentStationId(0) {}
 
-    Player::~Player() {}
+    Player::~Player() = default;
 
     std::string Player::getColor() const {
         return color;
@@ -18,14 +18,14 @@ namespace state {
         if (dynamic_cast<const MrX*>(this) != nullptr)
             return "Mister X";
 
-        const std::string color = getColor();
+        const std::string playerColor = getColor();
 
-        if (color == "blue")   return "Blue detective";
-        if (color == "red")    return "Red detective";
-        if (color == "green")  return "Green detective";
-        if (color == "yellow") return "Yellow detective";
+        if (playerColor == "blue")   return "Blue detective";
+        if (playerColor == "red")    return "Red detective";
+        if (playerColor == "green")  return "Green detective";
+        if (playerColor == "yellow") return "Yellow detective";
 
-        return color + " detective";
+        return playerColor + " detective";
     }
 
     int Player::getCurrentStationId() const {
@@ -39,11 +39,11 @@ namespace state {
     }
 
     // Setters générés par dia2code
-    void Player::setColor(const std::string& color) {
-        this->color = color;
+    void Player::setColor(const std::string& colorToSet) {
+        color = colorToSet;
     }
 
-    void Player::setCurrentStationId(int currentStationId) {
-        this->currentStationId = currentStationId;
+    void Player::setCurrentStationId(int newStationId) {
+        currentStationId = newStationId;
     }
 }

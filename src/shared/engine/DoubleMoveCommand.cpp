@@ -41,7 +41,7 @@ bool engine::DoubleMoveCommand::execute(Engine* engine) {
         return false;
     }
 
-    mrx->use_double_ticket();
+    mrx->useDoubleTicket();
     return true;
 }
 

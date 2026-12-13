@@ -29,7 +29,7 @@ std::vector<Point> readStationPositions(const std::string& path)
     std::vector<Point> positions;
     for (int i = 0; i < stationCount; ++i) {
         int id;
-        Point position;
+        Point position{};
         if (!(pos_file >> id >> position.x >> position.y)) {
             throw std::runtime_error("Invalid station coordinates in " + path);
         }
@@ -96,7 +96,7 @@ Board::Board()
 
 Board::~Board () = default;
 
-void Board::addStation (Station station)
+void Board::addStation (const Station& station)
 {
     const int id = station.getId();
 
@@ -131,7 +131,7 @@ const Station& Board::getStation (int stationId) const
     return transportMap[it->second];
 }
 
-void Board::addConnection (int station1Id, int station2Id, Connection connection)
+void Board::addConnection (int station1Id, int station2Id, const Connection& connection)
 {
     auto it1 = stationVertices.find(station1Id);
     auto it2 = stationVertices.find(station2Id);

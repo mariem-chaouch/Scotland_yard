@@ -3,7 +3,6 @@
 //
 
 #include "GameState.h"
-#include <iostream>
 
 #include "Detective.h"
 #include "MrX.h"
@@ -27,7 +26,7 @@ state::GameState::GameState() {
 }
 
 state::GameState::~GameState() {
-    for (Player* p : players) {
+    for (const auto p : players) {
         delete p;
     }
 }
@@ -62,10 +61,10 @@ void state::GameState::setStationTaken(int stationId, bool taken) {
     board.setStationTaken(stationId, taken);
     notifyStateChanged();
 }
-void state::GameState::setTurn(int turn) {
-    if (this->turn == turn)
+void state::GameState::setTurn(int turnToSet) {
+    if (turn == turnToSet)
         return;
-    this->turn = turn;
+    turn = turnToSet;
     notifyStateChanged();
 }
 

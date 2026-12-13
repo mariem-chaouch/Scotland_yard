@@ -5,10 +5,10 @@
 
 namespace state {
 
-    Detective::Detective(std::string color)
+    Detective::Detective(const std::string& color)
         : Player(color), nb_taxi(INITIAL_NB_TAXI_TICKETS), nb_bus(INITIAL_NB_BUS_TICKETS), nb_train(INITIAL_NB_TRAIN_TICKETS) {}
 
-    int Detective::getNbOfTickets(Ticket ticket)
+    int Detective::getNbOfTickets(Ticket ticket) const
     {
         switch (ticket)
         {

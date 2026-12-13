@@ -12,23 +12,18 @@
 
 using namespace ::state;
 
-BOOST_AUTO_TEST_CASE(TestStaticAssert)
+BOOST_AUTO_TEST_CASE(TestConnectionDefaultConstructor)
 {
-    BOOST_CHECK(1);
-}
-
-BOOST_AUTO_TEST_CASE(TestConnectionTaxi)
-{
-    Connection c(Transport::Taxi);
+    const Connection c;
     BOOST_CHECK(c.getTransport() == Transport::Taxi);
 }
 
 BOOST_AUTO_TEST_CASE(TestConnectionAllTransports)
 {
-    Connection taxi(Transport::Taxi);
-    Connection bus(Transport::Bus);
-    Connection train(Transport::Train);
-    Connection boat(Transport::Boat);
+    const Connection taxi(Transport::Taxi);
+    const Connection bus(Transport::Bus);
+    const Connection train(Transport::Train);
+    const Connection boat(Transport::Boat);
 
     BOOST_CHECK(taxi.getTransport() == Transport::Taxi);
     BOOST_CHECK(bus.getTransport() == Transport::Bus);
@@ -38,13 +33,7 @@ BOOST_AUTO_TEST_CASE(TestConnectionAllTransports)
 
 BOOST_AUTO_TEST_CASE(TestConnectionDistinct)
 {
-    Connection a(Transport::Taxi);
-    Connection b(Transport::Bus);
+    const Connection a(Transport::Taxi);
+    const Connection b(Transport::Bus);
     BOOST_CHECK(a.getTransport() != b.getTransport());
-}
-
-BOOST_AUTO_TEST_CASE(TestConnectionConst)
-{
-    const Connection c(Transport::Train);
-    BOOST_CHECK(c.getTransport() == Transport::Train);   // getTransport est const
 }

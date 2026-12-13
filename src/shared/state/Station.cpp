@@ -19,4 +19,4 @@ void state::Station::addTransport(Transport transport) { transportMask |= transp
 
 bool state::Station::isTaken() const { return taken; }
 
-void state::Station::setTaken(bool taken) { this->taken = taken; }
+void state::Station::setTaken(bool takenToSet) {taken = takenToSet; }

@@ -3,24 +3,26 @@
 //
 #include "MrX.h"
 
+#include "Detective.h"
+
 namespace state {
 
-    MrX::MrX(std::string color)
+    MrX::MrX(const std::string& color)
         : Player(color), nb_black_tickets(INITIAL_NB_BLACK_TICKETS), nb_double_tickets(INITIAL_NB_DOUBLE_TICKETS), last_known_station_id(NEVER_SEEN) {}
 
-    void MrX::use_double_ticket() {
+    void MrX::useDoubleTicket() {
         if (nb_double_tickets > 0) nb_double_tickets--;
     }
 
-    int MrX::getNbOfTickets(Ticket ticket)
+    int MrX::getNbOfTickets(Ticket ticket) const
     {
         switch (ticket)
         {
             case BlackTicket: return nb_black_tickets;
-            case TaxiTicket: return 1;
-            case BusTicket: return 1;
-            case TrainTicket: return 1;
-            default:  return -1;
+            case TaxiTicket:
+            case BusTicket:
+            case TrainTicket: return UNLIMITED_TICKETS;
+            default:  return INVALID_TICKET;
         }
 
     }
@@ -35,7 +37,7 @@ namespace state {
         if (ticket == BlackTicket && nb_black_tickets > 0) nb_black_tickets--;
     }
 
-    std::vector<std::pair<int, Ticket>> MrX::getHistory() {
+    std::vector<std::pair<int, Ticket>> MrX::getHistory() const{
         return history;
     }
     int MrX::getLastKnownStationId() const {
