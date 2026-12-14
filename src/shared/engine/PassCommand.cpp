@@ -3,43 +3,21 @@
 //
 #include "PassCommand.h"
 #include "Engine.h"
-#include "state/Detective.h"
 
-engine::PassCommand::PassCommand(int playerId) {
-    this->playerId = playerId;
-    this->commandType = CommandType::PASS;
-}
+namespace engine {
+    PassCommand::PassCommand(int playerId)
+    : Command(CommandType::PASS, playerId) {}
 
-engine::PassCommand::~PassCommand() {
-}
+    PassCommand::~PassCommand() = default;
 
-bool engine::PassCommand::execute(Engine *engine) {
-    state::GameState& gameState = engine->getState();
-    std::vector<state::Player*> players = gameState.getPlayers();
-
-    bool isPlayerIdNotValid = (playerId < 0 || playerId >= (int)players.size());
-    if (isPlayerIdNotValid) {
-        return false;
+    bool PassCommand::execute(Engine* engine) {
+        return Rules::isLegalPass(engine->getState(), playerId);
     }
 
-    if (gameState.getTurn() == 0) {
-        return false;
+    Json::Value PassCommand::serialize() const {
+        Json::Value v;
+        v["type"] = static_cast<int>(commandType);
+        v["player"] = playerId;
+        return v;
     }
-    
-    auto* detective = dynamic_cast<state::Detective*>(players[playerId]);
-    bool currentPlayerIsDetective = (detective != nullptr);
-    if (!currentPlayerIsDetective) {
-        return false;
-    }
-
-    // On ne peut passer que s'il n'existe aucun coup légal
-    bool hasNoLegalMove = Rules::getLegalMoves(gameState, playerId).empty();
-    return hasNoLegalMove;
-}
-
-Json::Value engine::PassCommand::serialize() const {
-    Json::Value v;
-    v["type"] = (int)commandType;
-    v["player"] = playerId;
-    return v;
 }

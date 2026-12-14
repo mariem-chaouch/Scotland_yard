@@ -106,7 +106,9 @@ BOOST_AUTO_TEST_CASE(TestUnknownPlayer)
 {
     Engine engine;
     placePlayers(engine);
-    BOOST_CHECK(!Rules::isLegalMove(engine.getState(), 99, 49, TaxiTicket));
+    const GameState& game = engine.getState();
+
+    BOOST_CHECK(!Rules::isLegalMove(game, 99, 49, TaxiTicket));
 }
 
 BOOST_AUTO_TEST_CASE(TestLegalMovesList)
@@ -410,4 +412,91 @@ BOOST_AUTO_TEST_CASE(TestLegalDoubleMovesLastTurn)
     GameState& game = engine.getState();
     game.setTurn(24);                                       // pas de double au dernier tour
     BOOST_CHECK(Rules::getLegalDoubleMoves(game, 0).empty());
+}
+
+// ---------- isLegalPass ----------
+BOOST_AUTO_TEST_CASE(TestLegalPass)
+{
+    Engine engine;
+    engine.init();
+    GameState& game = engine.getState();
+
+    // Refusé au tour 0
+    BOOST_CHECK(!Rules::isLegalPass(game, 1));
+
+    placePlayers(engine);
+
+    // Joueur inconnu ou Mister X -> interdit
+    BOOST_CHECK(!Rules::isLegalPass(game, 99));
+    BOOST_CHECK(!Rules::isLegalPass(game, -1));
+    BOOST_CHECK(!Rules::isLegalPass(game, 0));
+
+    // Détective 1 en 13 a des coups possibles -> interdit de passer
+    BOOST_CHECK(!Rules::isLegalPass(game, 1));
+
+    // Détective 1 bloqué (aucun ticket ou non placé sur le plateau) -> autorisé à passer
+    game.getPlayers()[1]->setCurrentStationId(0);
+    BOOST_CHECK(Rules::isLegalPass(game, 1));
+}
+
+// ---------- checkMove, checkDoubleMove & cas limites ----------
+BOOST_AUTO_TEST_CASE(TestCheckMoveErrors)
+{
+    Engine engine;
+    engine.init();
+    GameState& game = engine.getState();
+
+    BOOST_CHECK_EQUAL(Rules::checkMove(game, 99, 50, TaxiTicket), UNKNOWN_PLAYER);
+    BOOST_CHECK_EQUAL(Rules::checkMove(game, 0, 50, TaxiTicket), GAME_NOT_STARTED);
+
+    placePlayers(engine);
+    place(engine, 0, 1);
+
+    // Stations non reliées (1 et 50)
+    BOOST_CHECK_EQUAL(Rules::checkMove(game, 0, 50, TaxiTicket), NOT_CONNECTED);
+    // Reliées (1 et 46 en métro), mais mauvais ticket (Taxi)
+    BOOST_CHECK_EQUAL(Rules::checkMove(game, 0, 46, TaxiTicket), WRONG_TICKET);
+    // Ticket inexistant (branche default de ticketMatches)
+    BOOST_CHECK_EQUAL(Rules::checkMove(game, 0, 46, static_cast<Ticket>(99)), WRONG_TICKET);
+}
+
+BOOST_AUTO_TEST_CASE(TestCheckDoubleMoveErrors)
+{
+    Engine engine;
+    engine.init();
+    GameState& game = engine.getState();
+
+    // Tour 0 : les vérifications de MrX passent, puis checkMove renvoie GAME_NOT_STARTED
+    BOOST_CHECK_EQUAL(Rules::checkDoubleMove(game, 0, 49, TaxiTicket, 66, TaxiTicket), GAME_NOT_STARTED);
+
+    placePlayers(engine);
+    BOOST_CHECK_EQUAL(Rules::checkDoubleMove(game, 1, 14, TaxiTicket, 15, TaxiTicket), NOT_MRX);
+}
+
+BOOST_AUTO_TEST_CASE(TestStartAndCapturerEdgeCases)
+{
+    Engine engine;
+    engine.init();
+    GameState& game = engine.getState();
+
+    // Mr X non placé (station 0) -> getCapturer renvoie NO_CAPTURER (-1)
+    BOOST_CHECK_EQUAL(Rules::getCapturer(game), Rules::NO_CAPTURER);
+
+    // Un joueur qui est déjà sur une station de départ peut valider isLegalStart sur sa propre case
+    place(engine, 0, 50);
+    BOOST_CHECK(Rules::isLegalStart(game, 0, 50));
+}
+
+BOOST_AUTO_TEST_CASE(TestDetectiveCannotUseFerryOrBlackTicket)
+{
+    Engine engine;
+    placePlayers(engine);
+    GameState& game = engine.getState();
+
+    // Détective 1 placé en 194 (liaison bateau 194 <-> 157)
+    place(engine, 1, 194);
+    BOOST_CHECK(!Rules::isLegalMove(game, 1, 157, TaxiTicket));
+    BOOST_CHECK(!Rules::isLegalMove(game, 1, 157, BusTicket));
+    BOOST_CHECK(!Rules::isLegalMove(game, 1, 157, TrainTicket));
+    BOOST_CHECK(!Rules::isLegalMove(game, 1, 157, BlackTicket));
 }

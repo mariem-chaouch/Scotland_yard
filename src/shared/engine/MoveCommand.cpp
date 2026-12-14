@@ -1,19 +1,16 @@
 
 #include "MoveCommand.h"
 #include "Engine.h"
-#include "state/Detective.h"
 #include "state/Player.h"
 #include "state/MrX.h"
 
 namespace engine {
 
-    MoveCommand::MoveCommand(int playerId, int destination, state::Ticket ticket)
-        : destination(destination), ticket(ticket) {
-        this->playerId = playerId;
-        this->commandType = CommandType::MOVE;
-    }
+    MoveCommand::MoveCommand(int playerId, int destinationId, state::Ticket ticketToUse)
+    : Command(CommandType::MOVE, playerId),
+        destination(destinationId), ticket(ticketToUse) {}
 
-    MoveCommand::~MoveCommand() {}
+    MoveCommand::~MoveCommand() = default;
 
     int MoveCommand::getDestination() const {
         return destination;
@@ -27,26 +24,26 @@ namespace engine {
     bool MoveCommand::execute(Engine* engine) {
         state::GameState& gameState = engine->getState();
 
-        bool moveIsLegal = Rules::isLegalMove(gameState, playerId, destination, ticket);
+        const bool moveIsLegal = Rules::isLegalMove(gameState, playerId, destination, ticket);
         if (!moveIsLegal) {
             return false;                               // coup interdit : rien ne change
         }
 
         state::Player* player = gameState.getPlayers()[playerId];
-        int from = player->getCurrentStationId();       // station avant le déplacement
-        bool hasMoved = player->makeMove(destination, ticket);
+        const int from = player->getCurrentStationId();       // station avant le déplacement
+        const bool hasMoved = player->makeMove(destination, ticket);
         if (!hasMoved) {
             return false;
         }
-        bool playerIsDetective = (dynamic_cast<state::Detective*>(player)!=nullptr);
-        if (playerIsDetective) {
+
+        if (playerId != Rules::MRX_INDEX) {
             engine->updateTaken(from, destination);
         }
 
         // Mister X se montre s'il joue pendant un tour d'apparition
         auto* mrX = dynamic_cast<state::MrX*>(player);
-        bool playerIsMrX = (mrX != nullptr);
-        bool mrXShouldRevealPosition = Rules::isRevealTurn(gameState.getTurn());
+        const bool playerIsMrX = (mrX != nullptr);
+        const bool mrXShouldRevealPosition = Rules::isRevealTurn(gameState.getTurn());
         if (playerIsMrX && mrXShouldRevealPosition) {
             mrX->setLastKnownStationId(destination);
         }
@@ -55,10 +52,10 @@ namespace engine {
 
     Json::Value MoveCommand::serialize() const {
         Json::Value v;
-        v["type"] = (int) commandType;
+        v["type"] = static_cast<int>(commandType);
         v["player"] = playerId;
         v["destination"] = destination;
-        v["ticket"] = (int) ticket;
+        v["ticket"] = static_cast<int>(ticket);
         return v;
     }
 

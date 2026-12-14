@@ -5,10 +5,11 @@ namespace engine {
     namespace {
         class StateNotificationBatch {
         public:
-            explicit StateNotificationBatch(state::GameState& gameState)
-                : gameState(gameState) {
+            explicit StateNotificationBatch(state::GameState& state): gameState(state) {
                 gameState.beginNotificationBatch();
             }
+            StateNotificationBatch(const StateNotificationBatch&) = delete;
+            StateNotificationBatch& operator=(const StateNotificationBatch&) = delete;
 
             ~StateNotificationBatch() {
                 gameState.endNotificationBatch(committed);
@@ -28,57 +29,69 @@ namespace engine {
     // Constructeur : l'historique commence comme un tableau JSON vide
     Engine::Engine() : record(Json::arrayValue) {}
 
-    Engine::~Engine() {}
+    Engine::~Engine() = default;
 
     state::GameState& Engine::getState() {
         return currentState;
     }
 
     //tour 0 : placement
+    // tour 0 : placement
     void Engine::init() {
         commands.clear();                              // aucune commande en attente
         record = Json::Value(Json::arrayValue);        // historique vide
 
-        std::vector<state::Player*> players = currentState.getPlayers();
-        if (players.empty())
-            return;
-        for (state::Player* player : players)
-            player->setCurrentStationId(0);
+        const auto& players = currentState.getPlayers();
+        if (players.empty()) {
+            return;                                    // LCOV_EXCL_LINE
+        }
+
+        // On libère les stations occupées AVANT que reset() ne remette les joueurs à 0
+        for (state::Player* player : players) {
+            if (player->getCurrentStationId() != Rules::NO_STATION) {
+                currentState.setStationTaken(player->getCurrentStationId(), false);
+            }
+        }
+
+        currentState.reset();
         currentState.setTurn(0);                       // tour 0 : placement
-        currentState.setCurrentPlayer(players[0]);     // Mister X se place en premier
+        currentState.setCurrentPlayer(players[Rules::MRX_INDEX]);     // Mister X se place en premier
     }
+
     // Range une commande dans la file d'attente (elle n'est pas encore exécutée)
     void Engine::addCommand(std::unique_ptr<Command> ptr_cmd) {
         commands.push_back(std::move(ptr_cmd));
     }
 
     // Renvoie l'historique des coups joués, au format JSON
-    Json::Value Engine::getRecord() {
+    const Json::Value &Engine::getRecord() const{
         return record;
     }
 
     // Position (0, 1, 2…) du joueur dont c'est le tour dans la liste des joueurs
     int Engine::getCurrentPlayerIndex() const {
-        std::vector<state::Player*> players = currentState.getPlayers();
-        for (int i = 0; i < (int) players.size(); i++) {
-            if (players[i] == currentState.getCurrentPlayer())
+        const auto& players = currentState.getPlayers();
+        for (int i = Rules::MRX_INDEX; i < static_cast<int>(players.size()); i++) {
+            if (players[i] == currentState.getCurrentPlayer()) {
                 return i;
+            }
         }
         return 0;    // par défaut : Mister X
     }
 
     // Passe la main au joueur suivant, et au tour suivant si tout le monde a joué
     void Engine::nextPlayer() {
-        std::vector<state::Player*> players = currentState.getPlayers();
-        if (players.empty())
+        const auto& players = currentState.getPlayers();
+        if (players.empty()) {
             return;
+        }
 
-        int index = getCurrentPlayerIndex();
-        if (index + 1 < (int) players.size()) {
+        const int index = getCurrentPlayerIndex();
+        if (index + 1 < static_cast<int>(players.size())) {
             currentState.setCurrentPlayer(players[index + 1]);          // joueur suivant
         } else {
             currentState.setTurn(currentState.getTurn() + 1);           // nouveau tour
-            currentState.setCurrentPlayer(players[0]);                  // Mister X recommence
+            currentState.setCurrentPlayer(players[Rules::MRX_INDEX]);                  // Mister X recommence
         }
     }
 
@@ -86,11 +99,13 @@ namespace engine {
     // Exécute les commandes en attente, dans l'ordre d'arrivée
     void Engine::update() {
         for (auto& cmd : commands) {
-            if (Rules::isGameOver(currentState))
+            if (Rules::isGameOver(currentState)) {
                 break;                                  // partie terminée : on ne joue plus
-            if (cmd->getPlayerId() != getCurrentPlayerIndex())
+            }
+            if (cmd->getPlayerId() != getCurrentPlayerIndex()) {
                 continue;                               // pas son tour : commande ignorée
-            int turn = currentState.getTurn();          // tour AVANT execute (un Coup double l'avance)
+            }
+            const int turn = currentState.getTurn();          // tour AVANT execute (un Coup double l'avance)
             StateNotificationBatch notificationBatch(currentState);
             if (cmd->execute(this)) {
                 Json::Value entry = cmd->serialize();
@@ -104,7 +119,9 @@ namespace engine {
     }
     // Un joueur vient d'aller de "from" à "to" : on met à jour l'occupation des stations
     void Engine::updateTaken(int from, int to) {
-        currentState.setStationTaken(from, false);   // l'ancienne station est libérée
+        if (from != Rules::NO_STATION) {
+            currentState.setStationTaken(from, false);   // l'ancienne station est libérée
+        }
         currentState.setStationTaken(to, true);      // la nouvelle est occupée
     }
 }

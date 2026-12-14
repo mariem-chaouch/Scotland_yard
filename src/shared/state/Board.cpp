@@ -206,3 +206,9 @@ void Board::setStationTaken(int stationId, bool taken) {
         return;
     transportMap[it->second].setTaken(taken);       // ← Station::setTaken()
 }
+
+void Board::resetTaken() {
+    for (const auto& entry : stationVertices) {
+        transportMap[entry.second].setTaken(false);
+    }
+}

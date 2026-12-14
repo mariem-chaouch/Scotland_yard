@@ -39,7 +39,7 @@ int state::GameState::getTurn() const{
     return turn;
 }
 
-std::vector<state::Player*> state::GameState::getPlayers() const{
+const std::vector<state::Player*>& state::GameState::getPlayers() const {
     return players;
 }
 
@@ -70,4 +70,10 @@ void state::GameState::setTurn(int turnToSet) {
 
 void state::GameState::notifyStateChanged() {
     notifyObservers();
+}
+
+// GameState (sans notification : l'Engine notifie une seule fois)
+void state::GameState::reset() {
+    for (Player* p : players) p->reset();
+    board.resetTaken();
 }

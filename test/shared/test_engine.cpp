@@ -21,6 +21,17 @@ static int stationOf(Engine& engine, int player) {
   return engine.getState().getPlayers()[player]->getCurrentStationId();
 }
 
+// Petite classe fille uniquement pour exposer les setters protected de Command
+class DummyCommand : public Command {
+public:
+  DummyCommand() : Command() {}
+  bool execute(Engine*) override { return true; }
+  Json::Value serialize() const override { return Json::Value(); }
+
+  using Command::setPlayerId;
+  using Command::setCommandType;
+};
+
 BOOST_AUTO_TEST_CASE(TestPlacementTurnZero)
 {
   Engine engine;
@@ -155,10 +166,16 @@ BOOST_AUTO_TEST_CASE(TestCommandGetters)
   MoveCommand move(2, 14, TaxiTicket);
   BOOST_CHECK_EQUAL(move.getPlayerId(), 2);
   BOOST_CHECK(move.getCommandType() == MOVE);
-  move.setPlayerId(3);
-  BOOST_CHECK_EQUAL(move.getPlayerId(), 3);
-  move.setCommandType(PASS);
-  BOOST_CHECK(move.getCommandType() == PASS);
+
+  DummyCommand dummy;
+  BOOST_CHECK_EQUAL(dummy.getPlayerId(), 0);
+  BOOST_CHECK(dummy.getCommandType() == MOVE);
+
+  dummy.setPlayerId(3);
+  BOOST_CHECK_EQUAL(dummy.getPlayerId(), 3);
+  dummy.setCommandType(PASS);
+  BOOST_CHECK(dummy.getCommandType() == PASS);
+
   StartCommand start(0, 50);
   BOOST_CHECK(start.getCommandType() == START);
   BOOST_CHECK_EQUAL(start.serialize()["station"].asInt(), 50);
@@ -167,6 +184,7 @@ BOOST_AUTO_TEST_CASE(TestCommandGetters)
   BOOST_CHECK(pass.getCommandType() == PASS);
   BOOST_CHECK_EQUAL(pass.serialize()["player"].asInt(), 1);
 }
+
 BOOST_AUTO_TEST_CASE(TestDetectiveCanCaptureMrX)
 {
   Engine engine;
@@ -287,3 +305,42 @@ BOOST_AUTO_TEST_CASE(TestDoubleMoveRevealOnSecondMove)
   BOOST_REQUIRE(mrx != nullptr);
   BOOST_CHECK_EQUAL(mrx->getLastKnownStationId(), 66);        // révélé à la fin du 2e coup
 }
+
+BOOST_AUTO_TEST_CASE(TestCaptureBreaksQueueAndInitResetsBoard)
+{
+  Engine engine;
+  placeAll(engine);
+
+  // Mr X va en 49, puis on place le détective 1 juste à côté en 50
+  engine.addCommand(std::make_unique<MoveCommand>(0, 49, TaxiTicket));
+  engine.update();
+  engine.getState().getPlayers()[1]->setCurrentStationId(50);
+
+  // Détective 1 capture Mr X en 49 ; la commande suivante du détective 2 est coupée par le break
+  engine.addCommand(std::make_unique<MoveCommand>(1, 49, TaxiTicket));
+  engine.addCommand(std::make_unique<MoveCommand>(2, 27, TaxiTicket));
+  engine.update();
+
+  BOOST_CHECK(Rules::isGameOver(engine.getState()));
+  BOOST_CHECK_EQUAL(stationOf(engine, 1), 49);
+  BOOST_CHECK_EQUAL(stationOf(engine, 2), 26); // n'a pas joué
+
+  // Réinitialisation en cours de partie : libère les cases prises et vide l'historique
+  engine.init();
+  BOOST_CHECK_EQUAL(engine.getState().getTurn(), 0);
+  BOOST_CHECK(!engine.getState().getBoard().isStationTaken(49));
+  BOOST_CHECK(engine.getRecord().empty());
+}
+
+BOOST_AUTO_TEST_CASE(TestReInitClearsBoardAndRecord)
+{
+  Engine engine;
+  placeAll(engine); // place les joueurs (stations != 0)
+  BOOST_REQUIRE(engine.getState().getBoard().isStationTaken(13));
+
+  engine.init();    // réinitialise en cours de partie -> couvre la ligne rouge
+  BOOST_CHECK(!engine.getState().getBoard().isStationTaken(13));
+  BOOST_CHECK_EQUAL(stationOf(engine, 0), 0);
+  BOOST_CHECK(engine.getRecord().empty());
+}
+

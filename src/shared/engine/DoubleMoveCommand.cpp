@@ -1,55 +1,57 @@
 #include "DoubleMoveCommand.h"
 #include "Engine.h"
-#include "Rules.h"
 #include "state/MrX.h"
 
-// Les deux MoveCommand sont créées à partir des paramètres
-engine::DoubleMoveCommand::DoubleMoveCommand(int playerId, int firstDestination, state::Ticket firstTicket,
-    int secondDestination, state::Ticket secondTicket)
-        : firstMoveCommand(playerId, firstDestination, firstTicket),
-          secondMoveCommand(playerId, secondDestination, secondTicket) {
-    this->playerId = playerId;
-    this->commandType = CommandType::DOUBLE_MOVE;
-}
+namespace engine {
+    // Les deux MoveCommand sont créées à partir des paramètres
+    DoubleMoveCommand::DoubleMoveCommand(int playerId, int firstDestination, state::Ticket firstTicket,
+        int secondDestination, state::Ticket secondTicket)
+            : Command(CommandType::DOUBLE_MOVE, playerId),
+                firstMoveCommand(playerId, firstDestination, firstTicket),
+                     secondMoveCommand(playerId, secondDestination, secondTicket) {}
 
-engine::DoubleMoveCommand::~DoubleMoveCommand() {
-}
+    DoubleMoveCommand::~DoubleMoveCommand() = default;
 
-bool engine::DoubleMoveCommand::execute(Engine* engine) {
-    state::GameState& game = engine->getState();
+    bool DoubleMoveCommand::execute(Engine* engine) {
+        state::GameState& game = engine->getState();
 
-    // Les deux coups sont vérifiés AVANT d'en jouer un seul
-    bool isPlayerDoubleMoveLegal = Rules::isLegalDoubleMove(game, playerId,
-        firstMoveCommand.getDestination(), firstMoveCommand.getTicket(),
-        secondMoveCommand.getDestination(), secondMoveCommand.getTicket());
-    if (!isPlayerDoubleMoveLegal) {
-        return false;
+        // Les deux coups sont vérifiés AVANT d'en jouer un seul
+        if (!Rules::isLegalDoubleMove(game, playerId,firstMoveCommand.getDestination(),
+            firstMoveCommand.getTicket(),secondMoveCommand.getDestination(),
+            secondMoveCommand.getTicket())) {
+            return false;
+        }
+
+        // Seul Mister X peut jouer un Coup double : isLegalDoubleMove rejette les détectives
+        auto* mrx = dynamic_cast<state::MrX*>(game.getPlayers()[playerId]);
+        if (mrx == nullptr) {
+            return false;
+        }
+
+        // 1er déplacement au tour courant (la révélation est faite par MoveCommand)
+        const int turn = game.getTurn();
+        if (!firstMoveCommand.execute(engine)) {
+            return false;                       // rien n'a encore changé
+        }
+
+        // Le Coup double compte pour deux tours
+        game.setTurn(turn + 1);
+        if (!secondMoveCommand.execute(engine)) {
+            // Cas théoriquement impossible (déjà validé par isLegalDoubleMove)
+            return false;
+        }
+
+        mrx->useDoubleTicket();
+        return true;
     }
 
-    state::MrX* mrx = dynamic_cast<state::MrX*>(game.getPlayers()[playerId]);
-
-    // 1er déplacement au tour courant
-    // (la révélation éventuelle de Mister X est faite par MoveCommand)
-    int turn = game.getTurn();
-    if (!firstMoveCommand.execute(engine)) {
-        return false;
+    Json::Value DoubleMoveCommand::serialize() const {
+        Json::Value v;
+        v["type"] = static_cast<int>(commandType);
+        v["player"] = playerId;
+        v["first"] = firstMoveCommand.serialize();
+        v["second"] = secondMoveCommand.serialize();
+        return v;
     }
 
-    // Le Coup double compte pour deux tours : le 2e déplacement a lieu au tour suivant
-    game.setTurn(turn + 1);
-    if (!secondMoveCommand.execute(engine)) {
-        return false;
-    }
-
-    mrx->useDoubleTicket();
-    return true;
-}
-
-Json::Value engine::DoubleMoveCommand::serialize() const {
-    Json::Value v;
-    v["type"] = (int)commandType;
-    v["player"] = playerId;
-    v["first"] = firstMoveCommand.serialize();
-    v["second"] = secondMoveCommand.serialize();
-    return v;
 }

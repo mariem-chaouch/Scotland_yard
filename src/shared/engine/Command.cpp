@@ -4,7 +4,10 @@ namespace engine {
 
 Command::Command() : commandType(MOVE), playerId(0) {}
 
-Command::~Command() {}
+Command::Command(CommandType type, int newPlayerId)
+    : commandType(type), playerId(newPlayerId) {}
+
+Command::~Command() = default;
 
 CommandType Command::getCommandType() const {
     return commandType;

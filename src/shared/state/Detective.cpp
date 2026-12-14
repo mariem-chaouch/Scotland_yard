@@ -25,4 +25,11 @@ namespace state {
         else if (ticket == TrainTicket && nb_train > 0) nb_train--;
     }
 
+    void Detective::reset() {
+        Player::reset();
+        nb_taxi  = INITIAL_NB_TAXI_TICKETS;
+        nb_bus   = INITIAL_NB_BUS_TICKETS;
+        nb_train = INITIAL_NB_TRAIN_TICKETS;
+    }
+
 }

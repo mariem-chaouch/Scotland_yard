@@ -1,6 +1,7 @@
 
 #include "Player.h"
 
+#include "GameState.h"
 #include "MrX.h"
 
 namespace state {
@@ -46,4 +47,6 @@ namespace state {
     void Player::setCurrentStationId(int newStationId) {
         currentStationId = newStationId;
     }
+
+    void Player::reset() { currentStationId = GameState::NO_STATION_ID; }
 }
