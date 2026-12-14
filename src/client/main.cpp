@@ -7,7 +7,7 @@
 #include "ai/RandomAI.h"
 // The following lines are here to check that SFML is installed and working
 #include <SFML/Graphics.hpp>
-
+#include "ai/PathFinder.h"
 // LCOV_EXCL_START
 void testSFML() {
     sf::Texture texture;
@@ -186,22 +186,155 @@ static void runAIBatch(int nbGames, unsigned int seed) {
     std::cout << nbGames << " parties : Mister X " << mrx
               << ", détectives " << det << ", interrompues " << none << std::endl;
 }
+// Mode "pathfinder" : test de l'algorithme BFS
+static void runPathFinderDemo()
+{
+    Board board;
+    ai::PathFinder pathFinder(board);
 
+    cout << "=== PathFinder Demo ===" << endl;
+
+    // Test 1 : distance vers la même station
+    cout << "\n[Test 1] Same station" << endl;
+    cout << "77 -> 77 : "
+         << pathFinder.getDistance(77, 77) << endl;
+
+    // Test 2 : distance vers les voisins directs
+    cout << "\n[Test 2] Direct neighbors" << endl;
+
+    for (int neighbor : board.getNeighbors(77))
+    {
+        cout << "77 -> " << neighbor << " : "
+             << pathFinder.getDistance(77, neighbor)
+             << endl;
+    }
+
+    // Test 3 : distance entre deux stations éloignées
+    cout << "\n[Test 3] Distant stations" << endl;
+
+    cout << "1 -> 100 : "
+         << pathFinder.getDistance(1, 100) << endl;
+
+    cout << "100 -> 1 : "
+         << pathFinder.getDistance(100, 1) << endl;
+
+    // Test 4 : destination inexistante
+    cout << "\n[Test 4] Invalid destination" << endl;
+
+    cout << "1 -> -1 : "
+         << pathFinder.getDistance(1, -1) << endl;
+
+    // Test 5 : BFS complet
+    cout << "\n[Test 5] All distances from station 77" << endl;
+
+    auto distances = pathFinder.getDistances(77);
+
+    cout << "Reachable stations: "
+         << distances.size() << endl;
+
+    for (const auto& [station, distance] : distances)
+    {
+        cout << "Station " << station
+             << " : distance = " << distance << endl;
+    }
+
+    cout << "\n=== End of PathFinder Demo ===" << endl;
+    // Test 6 : Shortest path
+    cout << "\n[Test 6] Shortest path from 1 to 100" << endl;
+
+    auto path = pathFinder.getShortestPath(1, 100);
+
+    for (size_t i = 0; i < path.size(); ++i)
+    {
+        cout << path[i];
+
+        if (i + 1 < path.size())
+        {
+            cout << " -> ";
+        }
+    }
+
+    cout << endl;
+
+    if (!path.empty())
+    {
+        cout << "Path length: " << path.size() - 1 << endl;
+    }
+
+    cout << "BFS distance: "
+         << pathFinder.getDistance(1, 100) << endl;
+
+
+    // Test 7 : Same station
+    cout << "\n[Test 7] Shortest path to same station" << endl;
+
+    auto samePath = pathFinder.getShortestPath(77, 77);
+
+    for (int station : samePath)
+    {
+        cout << station << " ";
+    }
+
+    cout << endl;
+
+
+    // Test 8 : Invalid destination
+    cout << "\n[Test 8] Shortest path to invalid destination" << endl;
+
+    auto invalidPath = pathFinder.getShortestPath(1, -1);
+
+    cout << "Path is empty: "
+         << boolalpha << invalidPath.empty() << endl;
+
+
+    // Test 9 : Validate path connections
+    cout << "\n[Test 9] Validate path connections" << endl;
+
+    bool valid = !path.empty()
+                 && path.front() == 1
+                 && path.back() == 100;
+
+    for (size_t i = 1; i < path.size(); ++i)
+    {
+        if (!board.areConnected(path[i - 1], path[i]))
+        {
+            valid = false;
+            break;
+        }
+    }
+
+    cout << "Valid path: " << boolalpha << valid << endl;
+}
 int main(int argc, char* argv[])
 {
     string mode = (argc >= 2) ? argv[1] : "render";
 
     if (mode == "engine") {
-        unsigned int seed = (argc >= 3) ? stoul(argv[2]) : random_device{}();
+        unsigned int seed = (argc >= 3)
+            ? stoul(argv[2]) : random_device{}();
+
         runEngineDemo(seed);
+
     } else if (mode == "board") {
+
         runBoardDemo();
+
+    } else if (mode == "pathfinder") {
+
+        runPathFinderDemo();
+
     } else if (mode == "ai") {
+
         runAIBatch(argc >= 3 ? stoi(argv[2]) : 1000, 42);
+
     } else {
-        unsigned int seed = (argc >= 3) ? stoul(argv[2]) : random_device{}();
+
+        unsigned int seed = (argc >= 3)
+            ? stoul(argv[2]) : random_device{}();
+
         runRender(seed);
     }
+
     return 0;
 }
 
