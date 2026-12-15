@@ -30,20 +30,6 @@ namespace render {
         GameOverlayLayer* overlayLayer = nullptr;
         MainMenuLayer* mainMenuLayer = nullptr;
 
-        // getTransportFromSelection renvoie 0 = taxi, 1 = black, 2 = bus, 3 = Train
-        state::Ticket ticketFromSelection(int selection)
-        {
-            switch (selection)
-            {
-                case 0: return state::TaxiTicket;
-                case 1: return state::BlackTicket;
-                case 2: return state::BusTicket;
-                case 3: return state::TrainTicket;
-                default:
-                    throw std::invalid_argument("Invalid transport selection");
-            }
-        }
-
         // Nouvelle partie : moteur remis à zéro + nouveau tirage des stations de départ
         void resetGame(engine::Engine& eng)
         {
@@ -262,17 +248,11 @@ namespace render {
             return;
         }
 
-        int selection = boardLayer->getTransportFromSelection(position);
-
-        if (selection != -1)
-        {
-            onTicketChosen(
-                boardLayer->getSelectedStationId(),
-                ticketFromSelection(selection)
-            );
-        }
-        else
+        if (const auto ticket = boardLayer->getTicketFromSelection(position)) {
+            onTicketChosen(boardLayer->getSelectedStationId(), *ticket);
+        } else {
             boardLayer->selectStationAt(position);
+        }
     }
 
     void Scene::handleMouseClick(sf::Vector2f position)

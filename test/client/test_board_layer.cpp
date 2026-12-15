@@ -84,75 +84,99 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerSkipsEmptyMapTexture)
     BOOST_CHECK(std::equal(pixels, pixels + byteCount, expected.getPixelsPtr()));
 }
 
-BOOST_AUTO_TEST_CASE(TestBoardLayerTransportSelection)
+BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionMrX)
 {
-    GameState gameState;
+    GameState gameState;                 // Mister X est le joueur courant
     BoardLayer boardLayer(gameState);
-
     boardLayer.init();
 
     sf::RenderTexture target;
     BOOST_REQUIRE(target.create(1920, 1080));
-
     boardLayer.draw(target);
 
     const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(100).getPosition();
+    const sf::Vector2f center(bounds.left + position.x * bounds.width,
+                              bounds.top + position.y * bounds.height);
 
-    const auto position =
-        gameState.getBoard().getStation(100).getPosition();
+    // Clic hors de la roue sans sélection : rien
+    BOOST_CHECK(!boardLayer.getTicketFromSelection(center).has_value());
 
-    const sf::Vector2f center(
-        bounds.left + position.x * bounds.width,
-        bounds.top + position.y * bounds.height
-    );
-
-    // First sector
+    // Secteur 0 : haut-droite
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    auto ticket = boardLayer.getTicketFromSelection({center.x + 30.f, center.y - 30.f});
+    BOOST_REQUIRE(ticket.has_value());
+    BOOST_CHECK(*ticket == TaxiTicket);
 
-    BOOST_CHECK_EQUAL(
-        boardLayer.getTransportFromSelection({
-            center.x + 30.f,
-            center.y - 30.f
-        }),
-        0
-    );
+    // La roue disparaît après le choix
+    BOOST_CHECK(!boardLayer.getTicketFromSelection(center).has_value());
 
-    // Selection must disappear
-    BOOST_CHECK_EQUAL(
-        boardLayer.getTransportFromSelection(center),
-        -1
-    );
-
-    // Second sector
+    // Secteur 1 : bas-droite
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    ticket = boardLayer.getTicketFromSelection({center.x + 30.f, center.y + 30.f});
+    BOOST_REQUIRE(ticket.has_value());
+    BOOST_CHECK(*ticket == BlackTicket);
 
-    BOOST_CHECK_EQUAL(
-        boardLayer.getTransportFromSelection({
-            center.x + 30.f,
-            center.y + 30.f
-        }),
-        1
-    );
-
-    // Third sector
+    // Secteur 2 : bas-gauche
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    ticket = boardLayer.getTicketFromSelection({center.x - 30.f, center.y + 30.f});
+    BOOST_REQUIRE(ticket.has_value());
+    BOOST_CHECK(*ticket == BusTicket);
 
-    BOOST_CHECK_EQUAL(
-        boardLayer.getTransportFromSelection({
-            center.x - 30.f,
-            center.y + 30.f
-        }),
-        2
-    );
-
-    // forth sector
+    // Secteur 3 : haut-gauche
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    ticket = boardLayer.getTicketFromSelection({center.x - 30.f, center.y - 30.f});
+    BOOST_REQUIRE(ticket.has_value());
+    BOOST_CHECK(*ticket == TrainTicket);
+}
 
-    BOOST_CHECK_EQUAL(
-        boardLayer.getTransportFromSelection({
-            center.x - 30.f,
-            center.y - 30.f
-        }),
-        3
-    );
+BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionOutsideWheel)
+{
+    GameState gameState;
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    boardLayer.draw(target);
+
+    const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(100).getPosition();
+    const sf::Vector2f center(bounds.left + position.x * bounds.width,
+                              bounds.top + position.y * bounds.height);
+
+    BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    BOOST_CHECK(!boardLayer.getTicketFromSelection({center.x + 200.f, center.y}).has_value());
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionDetective)
+{
+    GameState gameState;
+    gameState.setCurrentPlayer(gameState.getPlayers()[1]);   // un détective
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    boardLayer.draw(target);
+
+    const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(100).getPosition();
+    const sf::Vector2f center(bounds.left + position.x * bounds.width,
+                              bounds.top + position.y * bounds.height);
+
+    // Roue à 3 secteurs de 120° : Taxi (0-120°), Train (120-240°), Bus (240-360°)
+    // 0° = haut, sens horaire.
+    struct Case { sf::Vector2f offset; Ticket expected; };
+    const Case cases[] = {
+        {{ 30.f, -10.f}, TaxiTicket},    // ~70°  : secteur 0
+        {{  0.f,  30.f}, TrainTicket},   // 180°  : secteur 1
+        {{-30.f, -10.f}, BusTicket},     // ~290° : secteur 2
+    };
+    for (const auto& c : cases) {
+        BOOST_REQUIRE(boardLayer.selectStationAt(center));
+        const auto ticket = boardLayer.getTicketFromSelection(center + c.offset);
+        BOOST_REQUIRE(ticket.has_value());
+        BOOST_CHECK(*ticket == c.expected);
+    }
 }

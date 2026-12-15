@@ -10,6 +10,7 @@
 #include "../../src/shared/engine/Engine.h"
 #include "../../src/shared/state/Observer.h"
 #include "engine/MoveCommand.h"
+#include "render/GameOverlayLayer.h"
 
 using namespace render;
 using namespace state;
@@ -102,6 +103,8 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
         dynamic_cast<InfoLayer*>(
             scene.layers[2].get()) != nullptr
     );
+
+    BOOST_CHECK(dynamic_cast<GameOverlayLayer*>(scene.layers[3].get()) != nullptr);
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
@@ -208,5 +211,18 @@ BOOST_AUTO_TEST_CASE(TestSceneAIReturningFalseDoesNotLoop)
     scene.aiTurn = []() { return false; };
 
     BOOST_CHECK_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneClickStationThenTicket)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    scene.waitingNextPlayer = false;
+
+    // Un clic hors carte ne doit rien casser
+    BOOST_CHECK_NO_THROW(scene.handleGameClick({0.f, 0.f}));
+
     unregisterObservers(scene);
 }

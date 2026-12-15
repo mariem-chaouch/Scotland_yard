@@ -3,9 +3,21 @@
 #include <iostream>
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 
 #include "state/MrX.h"
+
+namespace {
+    constexpr float FULL_TURN = 360.f;
+    constexpr float PI = 3.14159265358979f;
+
+    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
+    constexpr state::Ticket MRX_SECTORS[] = {
+        state::TaxiTicket, state::BlackTicket, state::BusTicket, state::TrainTicket};
+    constexpr state::Ticket DETECTIVE_SECTORS[] = {
+        state::TaxiTicket, state::TrainTicket, state::BusTicket};
+}
 
 namespace render {
 
@@ -239,36 +251,32 @@ namespace render {
         return false;
     }
 
-    int BoardLayer::getTransportFromSelection(sf::Vector2f clickPosition)
+    std::optional<state::Ticket> BoardLayer::getTicketFromSelection(sf::Vector2f clickPosition)
     {
-        if (!showSelection)
-            return -1;
+        if (!showSelection) {
+            return std::nullopt;
+        }
 
-        auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
+        const float dx = clickPosition.x - selectionPosition.x;
+        const float dy = clickPosition.y - selectionPosition.y;
+        if (std::hypot(dx, dy) > SELECTION_RADIUS) {
+            return std::nullopt;                    // clic hors de la roue
+        }
 
-        float dx = clickPosition.x - selectionPosition.x;
-        float dy = clickPosition.y - selectionPosition.y;
-
-        // Check if the click is inside the wheel
-        float distance = std::sqrt(dx * dx + dy * dy);
-
-        if (distance > SELECTION_RADIUS)
-            return -1;
-
-        // Calculate angle in degrees
-        float angle = (std::atan2(dy, dx) * 180.f / 3.14159265f) + 90 ;
-
-        // Convert negative angles to [0, 360)
-        if (angle < 0)
-            angle += 360.f;
-
-        const float sector = mrx ? 90.f : 120.f;
-        const int maxIndex = mrx ? 3 : 2;
+        float angle = std::atan2(dy, dx) * 180.f / PI + 90.f;
+        if (angle < 0.f) {
+            angle += FULL_TURN;
+        }
+        if (angle >= FULL_TURN) {
+            angle -= FULL_TURN;
+        }
 
         hideSelection();
 
-        // 0 = taxi, 1 = noir, 2 = train, 3 = bus (seulement si la roue en a 4)
-        return std::min(static_cast<int>(angle / sector), maxIndex);
-
+        const bool isMrX = dynamic_cast<const state::MrX*>(gameState.getCurrentPlayer()) != nullptr;
+        if (isMrX) {
+            return MRX_SECTORS[static_cast<int>(angle / 90.f)];
+        }
+        return DETECTIVE_SECTORS[static_cast<int>(angle / 120.f)];
     }
 }
