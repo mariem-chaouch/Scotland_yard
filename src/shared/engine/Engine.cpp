@@ -24,6 +24,8 @@ namespace engine {
             state::GameState& gameState;
             bool committed = false;
         };
+
+
     }
 
     // Constructeur : l'historique commence comme un tableau JSON vide
@@ -123,5 +125,23 @@ namespace engine {
             currentState.setStationTaken(from, false);   // l'ancienne station est libérée
         }
         currentState.setStationTaken(to, true);      // la nouvelle est occupée
+    }
+
+    std::string Engine::describe(MoveError error)
+    {
+        switch (error)
+        {
+            case GAME_NOT_STARTED:    return "The game has not started";
+            case UNKNOWN_PLAYER:      return "Unknown player";
+            case NOT_CONNECTED:       return "These stations are not connected";
+            case WRONG_TICKET:        return "No link between them with this ticket";
+            case NO_TICKET_LEFT:      return "No ticket left for this transport";
+            case STATION_OCCUPIED:    return "Station occupied by a detective";
+            case NO_DOUBLE_TICKET:    return "No double ticket left";
+            case DOUBLE_ON_LAST_TURN: return "No double move on the last turn";
+            case NOT_ENOUGH_BLACK:    return "Two black moves need 2 black tickets";
+            case NOT_MRX:             return "Only Mister X can double move";
+            default:                          return "Unknown move error";
+        }
     }
 }

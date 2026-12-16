@@ -42,24 +42,6 @@ namespace render {
                 eng.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
             eng.update();
         }
-
-        std::string describe(engine::MoveError error)
-        {
-            switch (error)
-            {
-                case engine::GAME_NOT_STARTED:    return "The game has not started";
-                case engine::UNKNOWN_PLAYER:      return "Unknown player";
-                case engine::NOT_CONNECTED:       return "These stations are not connected";
-                case engine::WRONG_TICKET:        return "No link between them with this ticket";
-                case engine::NO_TICKET_LEFT:      return "No ticket left for this transport";
-                case engine::STATION_OCCUPIED:    return "Station occupied by a detective";
-                case engine::NO_DOUBLE_TICKET:    return "No double ticket left";
-                case engine::DOUBLE_ON_LAST_TURN: return "No double move on the last turn";
-                case engine::NOT_ENOUGH_BLACK:    return "Two black moves need 2 black tickets";
-                case engine::NOT_MRX:             return "Only Mister X can double move";
-                default:                          return "Unknown move error";
-            }
-        }
     }
 
     Scene::Scene(engine::Engine& engine):
@@ -108,42 +90,9 @@ namespace render {
     {
         initScene();
 
-        // Retour au menu principal avec une nouvelle partie prête
-
         while (window.isOpen()) {
-            sf::Event event;
 
-            while (window.pollEvent(event)) {
-                if (event.type == sf::Event::Closed) {
-                    window.close();
-                    break;
-                }
-
-                if (event.type == sf::Event::Resized)
-                {
-                    sf::FloatRect visibleArea(
-                        0.f, 0.f,
-                        static_cast<float>(event.size.width),
-                        static_cast<float>(event.size.height)
-                    );
-
-                    window.setView(sf::View(visibleArea));
-                }
-
-                if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
-                {
-                    sf::Vector2i pixelPosition(
-                        event.mouseButton.x,
-                        event.mouseButton.y
-                    );
-
-                    sf::Vector2f mouseWorld =
-                        window.mapPixelToCoords(pixelPosition);
-
-                    handleMouseClick(mouseWorld);
-                }
-            }
-
+            handleEvents();
             drawScene();
         }
     }
@@ -304,6 +253,41 @@ namespace render {
         handleGameClick(position);
     }
 
+    void Scene::handleEvents() {
+        sf::Event event;
+
+        while (window.pollEvent(event)) {
+            if (event.type == sf::Event::Closed) {
+                window.close();
+                break;
+            }
+
+            if (event.type == sf::Event::Resized)
+            {
+                sf::FloatRect visibleArea(
+                    0.f, 0.f,
+                    static_cast<float>(event.size.width),
+                    static_cast<float>(event.size.height)
+                );
+
+                window.setView(sf::View(visibleArea));
+            }
+
+            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2i pixelPosition(
+                    event.mouseButton.x,
+                    event.mouseButton.y
+                );
+
+                sf::Vector2f mouseWorld =
+                    window.mapPixelToCoords(pixelPosition);
+
+                handleMouseClick(mouseWorld);
+            }
+        }
+    }
+
     void Scene::cancelDoubleMove()
     {
         mode = NORMAL;
@@ -324,7 +308,7 @@ namespace render {
 
                 if (error != engine::MOVE_ALLOWED)
                 {
-                    infoLayer->setMoveMessage(describe(error));
+                    infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
                 engine.addCommand(std::make_unique<engine::MoveCommand>(player, destination, ticket));
@@ -344,7 +328,7 @@ namespace render {
                 const auto error = engine::Rules::checkMove(gameState, player, destination, ticket);
                 if (error != engine::MOVE_ALLOWED)
                 {
-                    infoLayer->setMoveMessage(describe(error));
+                    infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
                 infoLayer->setMoveMessage("");
@@ -361,7 +345,7 @@ namespace render {
                     gameState, player, firstDestination, firstTicket, destination, ticket);
                 if (error != engine::MOVE_ALLOWED)
                 {
-                    infoLayer->setMoveMessage(describe(error));
+                    infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
                 engine.addCommand(std::make_unique<engine::DoubleMoveCommand>(
