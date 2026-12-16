@@ -1,3 +1,4 @@
+#include <fstream>
 #include <boost/test/unit_test.hpp>
 
 #include <memory>
@@ -342,5 +343,56 @@ BOOST_AUTO_TEST_CASE(TestReInitClearsBoardAndRecord)
   BOOST_CHECK(!engine.getState().getBoard().isStationTaken(13));
   BOOST_CHECK_EQUAL(stationOf(engine, 0), 0);
   BOOST_CHECK(engine.getRecord().empty());
+}
+
+// La sauvegarde automatique n'a lieu qu'à la fin du tour
+BOOST_AUTO_TEST_CASE(TestAutoSaveEndOfRound) {
+  const std::string path = "test_autosave.json";
+  std::remove(path.c_str());
+
+  engine::Engine engine;
+  engine.init();
+  engine.setRecordPath(path);
+  const int nb = static_cast<int>(engine.getState().getPlayers().size());
+  const std::vector<int> starts = engine::Rules::drawStartStations(nb, 42);
+
+  // Tous les joueurs sauf le dernier : le tour n'est pas fini
+  for (int i = 0; i < nb - 1; i++) {
+    engine.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+    engine.update();
+  }
+  BOOST_CHECK(!std::ifstream(path).good());
+
+  // Le dernier joueur termine le tour : le fichier est écrit
+  engine.addCommand(std::make_unique<engine::StartCommand>(nb - 1, starts[nb - 1]));
+  engine.update();
+
+  std::ifstream file(path);
+  BOOST_REQUIRE(file.good());
+  Json::Value loaded;
+  file >> loaded;
+  BOOST_CHECK_EQUAL(static_cast<int>(loaded.size()), nb);
+  file.close();
+  std::remove(path.c_str());
+}
+
+// Un coup refusé n'est pas enregistré
+BOOST_AUTO_TEST_CASE(TestRefusedCommandNotRecorded) {
+  engine::Engine engine;
+  engine.init();
+  engine.addCommand(std::make_unique<engine::PassCommand>(0));   // interdit au tour 0
+  engine.update();
+  BOOST_CHECK_EQUAL(static_cast<int>(engine.getRecord().size()), 0);
+}
+
+// Un Coup double contient ses deux déplacements
+BOOST_AUTO_TEST_CASE(TestSerializeDoubleMove) {
+  const engine::DoubleMoveCommand command(0, 10, state::TaxiTicket, 20, state::BusTicket);
+  const Json::Value v = command.serialize();
+
+  BOOST_CHECK_EQUAL(v["type"].asInt(), static_cast<int>(engine::DOUBLE_MOVE));
+  BOOST_CHECK_EQUAL(v["first"]["destination"].asInt(), 10);
+  BOOST_CHECK_EQUAL(v["second"]["destination"].asInt(), 20);
+  BOOST_CHECK_EQUAL(v["second"]["ticket"].asInt(), static_cast<int>(state::BusTicket));
 }
 

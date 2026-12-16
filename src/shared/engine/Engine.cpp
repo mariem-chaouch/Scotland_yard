@@ -1,4 +1,9 @@
 #include "Engine.h"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+
 #include "state/MrX.h"
 
 namespace engine {
@@ -35,7 +40,7 @@ namespace engine {
         return currentState;
     }
 
-    //tour 0 : placement
+
     // tour 0 : placement
     void Engine::init() {
         commands.clear();                              // aucune commande en attente
@@ -110,13 +115,20 @@ namespace engine {
             if (cmd->execute(this)) {
                 Json::Value entry = cmd->serialize();
                 entry["turn"] = turn;
-                record.append(entry);                   // on note le coup joué
-                nextPlayer();                           // au joueur suivant
-                notificationBatch.commit();             // notification unique après le coup complet
+                record.append(entry);
+                nextPlayer();
+
+                // Fin du tour (la main revient à Mister X) ou fin de partie
+                const bool roundOver = getCurrentPlayerIndex() == Rules::MRX_INDEX;
+                if (!recordPath.empty() && (roundOver || Rules::isGameOver(currentState))) {
+                    saveRecord(recordPath);
+                }
+                notificationBatch.commit();
             }
         }
         commands.clear();                               // la file est vidée APRÈS la boucle
     }
+
     // Un joueur vient d'aller de "from" à "to" : on met à jour l'occupation des stations
     void Engine::updateTaken(int from, int to) {
         if (from != Rules::NO_STATION) {
@@ -124,4 +136,21 @@ namespace engine {
         }
         currentState.setStationTaken(to, true);      // la nouvelle est occupée
     }
+
+    // Écrit l'historique dans un fichier JSON ; false si l'écriture échoue
+    bool Engine::saveRecord(const std::string& path) const {
+        std::cout << "Sauvegarde de " << record.size() << " coups dans "<< std::filesystem::absolute(path) << std::endl;
+        std::ofstream file(path);
+        if (!file) {
+            return false;
+        }
+        file << record;
+        file.close();
+        return !file.fail();
+    }
+
+    void Engine::setRecordPath(const std::string &path) {
+        recordPath = path;
+    }
+
 }
