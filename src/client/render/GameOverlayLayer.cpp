@@ -56,6 +56,7 @@ namespace render {
 
     void GameOverlayLayer::init()
     {
+        type = NONE;
         const std::string fontPath = RESOURCE_DIR "/arial.ttf";
 
         if (!font.loadFromFile(fontPath))

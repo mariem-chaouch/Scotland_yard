@@ -121,13 +121,13 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionMrX)
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
     ticket = boardLayer.getTicketFromSelection({center.x - 30.f, center.y + 30.f});
     BOOST_REQUIRE(ticket.has_value());
-    BOOST_CHECK(*ticket == BusTicket);
+    BOOST_CHECK(*ticket == TrainTicket);
 
     // Secteur 3 : haut-gauche
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
     ticket = boardLayer.getTicketFromSelection({center.x - 30.f, center.y - 30.f});
     BOOST_REQUIRE(ticket.has_value());
-    BOOST_CHECK(*ticket == TrainTicket);
+    BOOST_CHECK(*ticket == BusTicket);
 }
 
 BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionOutsideWheel)
@@ -147,6 +147,8 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionOutsideWheel)
 
     BOOST_REQUIRE(boardLayer.selectStationAt(center));
     BOOST_CHECK(!boardLayer.getTicketFromSelection({center.x + 200.f, center.y}).has_value());
+    
+    BOOST_CHECK(boardLayer.getTicketFromSelection({center.x + 30.f, center.y - 30.f}).has_value());
 }
 
 BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionDetective)
@@ -179,4 +181,63 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerTicketSelectionDetective)
         BOOST_REQUIRE(ticket.has_value());
         BOOST_CHECK(*ticket == c.expected);
     }
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerDrawsDetectiveSelection)
+{
+    GameState gameState;
+    gameState.setCurrentPlayer(gameState.getPlayers()[1]);   // un détective
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    const auto byteCount = target.getSize().x * target.getSize().y * 4;
+
+    const auto drawBoard = [&] {
+        target.clear(sf::Color::Black);
+        boardLayer.draw(target);
+        boardLayer.drawSelection(target);
+        target.display();
+        return target.getTexture().copyToImage();
+    };
+
+    const auto withoutSelection = drawBoard();
+    const auto pixelDataWithout = withoutSelection.getPixelsPtr();
+
+    const auto bounds = boardLayer.getMapBounds();
+    const auto station = gameState.getBoard().getStation(100).getPosition();
+    BOOST_REQUIRE(boardLayer.selectStationAt({
+        bounds.left + station.x * bounds.width,
+        bounds.top + station.y * bounds.height
+    }));
+
+    const auto withSelection = drawBoard();
+    const auto pixelDataWith = withSelection.getPixelsPtr();
+    BOOST_CHECK(!std::equal(pixelDataWithout, pixelDataWithout + byteCount, pixelDataWith));
+}
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerSelectedStationId)
+{
+    GameState gameState;
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    boardLayer.draw(target);
+
+    const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(100).getPosition();
+
+    BOOST_CHECK_EQUAL(boardLayer.getSelectedStationId(), -1);
+
+    BOOST_REQUIRE(boardLayer.selectStationAt({
+        bounds.left + position.x * bounds.width,
+        bounds.top + position.y * bounds.height
+    }));
+    BOOST_CHECK_EQUAL(boardLayer.getSelectedStationId(), 100);
+
+    BOOST_REQUIRE(!boardLayer.selectStationAt({bounds.left - 100.f, bounds.top - 100.f}));
+    BOOST_CHECK_EQUAL(boardLayer.getSelectedStationId(), -1);
 }

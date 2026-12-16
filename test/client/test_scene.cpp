@@ -12,8 +12,26 @@
 #include "engine/MoveCommand.h"
 #include "render/GameOverlayLayer.h"
 
+#include <vector>
+
 using namespace render;
 using namespace state;
+
+namespace {
+    constexpr float MENU_PANEL_X = 1203.f;
+    constexpr float MENU_PANEL_Y = 350.f;
+    constexpr float MENU_PADDING = 20.f;
+    constexpr float MENU_ROW_HEIGHT = 56.f;
+    constexpr float MENU_LABEL_WIDTH = 150.f;
+    constexpr float MENU_BUTTON_WIDTH = 210.f;
+
+    // Centre du bouton de niveau du joueur i
+    sf::Vector2f levelButtonCenter(int player)
+    {
+        return {MENU_PANEL_X + MENU_PADDING + MENU_LABEL_WIDTH + MENU_BUTTON_WIDTH / 2.f,
+                MENU_PANEL_Y + MENU_PADDING + player * MENU_ROW_HEIGHT + MENU_ROW_HEIGHT / 2.f};
+    }
+}
 
 // Remove observers before destroying the scene
 static void unregisterObservers(Scene& scene)
@@ -110,19 +128,33 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
 BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
 {
     engine::Engine engine;
-
     Scene scene(engine);
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
+    BOOST_REQUIRE_NO_THROW(scene.backToMenu());
 
-    // Previous observers must be removed
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 1);
+    BOOST_CHECK(dynamic_cast<MainMenuLayer*>(scene.layers[0].get()) != nullptr);
+
     BOOST_REQUIRE_NO_THROW(scene.startGame());
-
     unregisterObservers(scene);
 
     BOOST_CHECK_EQUAL(scene.layers.size(), 4);
 }
 
+BOOST_AUTO_TEST_CASE(TestSceneStartGameWithoutMenuIsIgnored)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    const auto* firstLayer = scene.layers[0].get();
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+
+    BOOST_CHECK(scene.layers[0].get() == firstLayer);
+}
 BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
 {
     engine::Engine engine;
@@ -225,4 +257,187 @@ BOOST_AUTO_TEST_CASE(TestSceneClickStationThenTicket)
     BOOST_CHECK_NO_THROW(scene.handleGameClick({0.f, 0.f}));
 
     unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneMenuLevelClickDoesNotStartGame)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+
+    scene.handleMouseClick(levelButtonCenter(0));
+
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 1);
+    auto* menu = dynamic_cast<MainMenuLayer*>(scene.layers[0].get());
+    BOOST_REQUIRE(menu != nullptr);
+    BOOST_CHECK(menu->getLevels()[0] == ai::RANDOM);
+    BOOST_CHECK(menu->getLevels()[1] == ai::HUMAN);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneConfigureAIReceivesMenuLevels)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    const int nbPlayers = static_cast<int>(engine.getState().getPlayers().size());
+
+    scene.handleMouseClick(levelButtonCenter(0));
+
+    int configureCalls = 0;
+    int batchCalls = 0;
+    std::vector<ai::AILevel> received;
+    scene.configureAI = [&](const std::vector<ai::AILevel>& levels) {
+        received = levels;
+        ++configureCalls;
+    };
+    scene.runBatch = [&](const std::vector<ai::AILevel>&) { ++batchCalls; };
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+
+    BOOST_CHECK_EQUAL(configureCalls, 1);
+    BOOST_CHECK_EQUAL(batchCalls, 0);
+    BOOST_CHECK(scene.window.isOpen());
+    BOOST_CHECK_EQUAL(scene.layers.size(), 4);
+
+    BOOST_REQUIRE_EQUAL(static_cast<int>(received.size()), nbPlayers);
+    BOOST_CHECK(received[0] == ai::RANDOM);
+    BOOST_CHECK(received[1] == ai::HUMAN);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneConfigureAIRunsBeforeFirstAITurn)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    scene.handleMouseClick(levelButtonCenter(0));
+
+    int calls = 0;
+
+    scene.configureAI = [&](const std::vector<ai::AILevel>&) {
+        scene.aiTurn = [&]() -> bool {
+            if (engine.getCurrentPlayerIndex() != 0)
+                return false;
+            auto moves = engine::Rules::getLegalMoves(engine.getState(), 0);
+            if (moves.empty())
+                return false;
+            engine.addCommand(std::make_unique<engine::MoveCommand>(0, moves[0].first, moves[0].second));
+            engine.update();
+            ++calls;
+            return true;
+        };
+    };
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    unregisterObservers(scene);
+
+    BOOST_CHECK_EQUAL(calls, 1);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    const int nbPlayers = static_cast<int>(engine.getState().getPlayers().size());
+
+    for (int i = 0; i < nbPlayers; ++i)
+        scene.handleMouseClick(levelButtonCenter(i));
+
+    int batchCalls = 0;
+    std::vector<ai::AILevel> received;
+    scene.runBatch = [&](const std::vector<ai::AILevel>& levels) {
+        received = levels;
+        ++batchCalls;
+    };
+
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+
+    BOOST_CHECK_EQUAL(batchCalls, 1);
+    BOOST_CHECK(!scene.window.isOpen());
+    BOOST_REQUIRE_EQUAL(static_cast<int>(received.size()), nbPlayers);
+    for (const auto level : received)
+        BOOST_CHECK(level == ai::RANDOM);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneAllAIWithoutBatchCallbackDoesNotCrash)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    const int nbPlayers = static_cast<int>(engine.getState().getPlayers().size());
+
+    for (int i = 0; i < nbPlayers; ++i)
+        scene.handleMouseClick(levelButtonCenter(i));
+
+    BOOST_CHECK_NO_THROW(scene.startGame());
+    BOOST_CHECK(!scene.window.isOpen());
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState)
+{
+    engine::Engine engine;
+    Scene scene(engine);
+
+    scene.aiTurn = [&]() -> bool {
+        if (engine.getCurrentPlayerIndex() != 0)
+            return false;
+        auto moves = engine::Rules::getLegalMoves(engine.getState(), 0);
+        if (moves.empty())
+            return false;
+        engine.addCommand(std::make_unique<engine::MoveCommand>(0, moves[0].first, moves[0].second));
+        engine.update();
+        return true;
+    };
+    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    BOOST_REQUIRE(scene.waitingNextPlayer);
+
+    BOOST_REQUIRE_NO_THROW(scene.backToMenu());
+
+    BOOST_CHECK(!scene.waitingNextPlayer);
+    BOOST_CHECK(scene.statusMessage.empty());
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 1);
+    BOOST_CHECK(dynamic_cast<MainMenuLayer*>(scene.layers[0].get()) != nullptr);
+}
+
+BOOST_AUTO_TEST_CASE(TestGameOverlayStartsHiddenAfterPreviousGame)
+{
+    GameState gameState;
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+
+    // Le bouton est centré à l'écran, 40 px plus bas (hauteur 80)
+    const sf::Vector2f buttonCenter(960.f, 620.f);
+
+    {
+        GameOverlayLayer first(gameState);
+        first.init();
+        first.showTurnTransition("Detective 1");
+        first.draw(target);
+        BOOST_REQUIRE(first.isButtonClicked(buttonCenter));
+    }
+
+    GameOverlayLayer second(gameState);
+    second.init();
+    second.draw(target);
+    BOOST_CHECK(!second.isButtonClicked(buttonCenter));
+}
+
+BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
+{
+    MainMenuLayer menu(5);
+
+    BOOST_REQUIRE_EQUAL(menu.getLevels().size(), 5);
+    for (const auto level : menu.getLevels())
+        BOOST_CHECK(level == ai::HUMAN);
+
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(2)));
+    BOOST_CHECK(menu.getLevels()[2] == ai::RANDOM);
+    BOOST_CHECK(menu.getLevels()[0] == ai::HUMAN);
+
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(2)));
+    BOOST_CHECK(menu.getLevels()[2] == ai::HUMAN);
+
+    BOOST_CHECK(!menu.onLevelButtonClicked({10.f, 10.f}));
 }

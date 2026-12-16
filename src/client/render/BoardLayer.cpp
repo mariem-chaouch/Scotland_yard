@@ -14,7 +14,7 @@ namespace {
 
     // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
     constexpr state::Ticket MRX_SECTORS[] = {
-        state::TaxiTicket, state::BlackTicket, state::BusTicket, state::TrainTicket};
+        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
     constexpr state::Ticket DETECTIVE_SECTORS[] = {
         state::TaxiTicket, state::TrainTicket, state::BusTicket};
 }

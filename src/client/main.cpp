@@ -7,6 +7,8 @@
 #include "ai/RandomAI.h"
 // The following lines are here to check that SFML is installed and working
 #include <SFML/Graphics.hpp>
+
+#include "ai/AIFactory.h"
 #include "ai/PathFinder.h"
 // LCOV_EXCL_START
 void testSFML() {
@@ -33,44 +35,55 @@ static string ticketName(Ticket t) {
 
 using Controllers = std::vector<std::unique_ptr<ai::AI>>;   // nullptr = humain
 
+static Controllers makeControllers(const std::vector<ai::AILevel>& levels,
+                                   const state::GameState& game, unsigned int seed) {
+    Controllers ctrl;
+    for (int i = 0; i < static_cast<int>(levels.size()); i++)
+        ctrl.push_back(ai::AIFactory::create(levels[i], game, seed + i));   // nullptr si HUMAN
+    return ctrl;
+}
+
+static std::vector<ai::AILevel> uniformLevels(ai::AILevel level) {
+    engine::Engine e;
+    e.init();
+    return std::vector<ai::AILevel>(e.getState().getPlayers().size(), level);
+}
+
 // Fait jouer l'IA du joueur courant. false si c'est un humain, ou si le coup est refusé.
-static bool playAITurn(engine::Engine& engine, Controllers& ctrl) {
+static bool playAITurn(engine::Engine& engine, Controllers& ctrl, bool verbose = false) {
     const int p = engine.getCurrentPlayerIndex();
     if (p >= (int) ctrl.size() || !ctrl[p])
         return false;
+
+    auto command = ctrl[p]->run(engine, p);
+
+    // On décrit le coup avant de le confier au moteur
+    std::string line;
+    if (verbose) {
+        const std::string name = engine.getState().getPlayers()[p]->getDisplayName();
+        if (auto* move = dynamic_cast<engine::MoveCommand*>(command.get()))
+            line = name + " -> " + std::to_string(move->getDestination());
+        else if (dynamic_cast<engine::DoubleMoveCommand*>(command.get()))
+            line = name + " plays a double move";
+        else if (dynamic_cast<engine::PassCommand*>(command.get()))
+            line = name + " cannot move and passes.";
+    }
+
     const auto before = engine.getRecord().size();
-    engine.addCommand(ctrl[p]->run(engine, p));
+    engine.addCommand(std::move(command));
     engine.update();
-    return engine.getRecord().size() > before;   // refus => false, pas de boucle infinie
+    const bool accepted = engine.getRecord().size() > before;   // refus => false, pas de boucle infinie
+
+    if (accepted && !line.empty())
+        std::cout << line << std::endl;
+    return accepted;
 }
 
 // Nom lisible d'un joueur : 0 = Mister X, puis les détectives
 static string playerName(int i) {
     return (i == 0) ? "Mister X" : "Detective " + to_string(i);
 }
-// Mode "render" : la fenêtre graphique (travail d'Adam)
-// Mode "render" : tour 0 avec le moteur, puis affichage
-static void runRender(unsigned int seed) {
-    cout << "Seed utilisé : " << seed << endl;
 
-    engine::Engine engine;
-    engine.init();
-
-    int nbPlayers = (int) engine.getState().getPlayers().size();
-    vector<int> starts = engine::Rules::drawStartStations(nbPlayers, seed);
-    for (int i = 0; i < nbPlayers; i++) {
-        engine.addCommand(make_unique<engine::StartCommand>(i, starts[i]));
-        engine.update();
-        cout << playerName(i) << " commence en " << starts[i] << endl;
-    }
-
-    Controllers ctrl(nbPlayers);                 // tout à nullptr = humains
-    ctrl[0] = std::make_unique<ai::RandomAI>(engine.getState(), seed);   // Mister X = IA
-
-    Scene scene(engine);
-    scene.aiTurn = [&]() { return playAITurn(engine, ctrl); };
-    scene.runScene();
-}
 // Mode "board" : l'ancien test du plateau
 static void runBoardDemo() {
     Board board;
@@ -154,7 +167,7 @@ static void runEngineDemo(unsigned int seed) {
     cout << engine.getRecord().size() << " coups enregistrés dans record.json" << endl;
 }
 
-static engine::Winner playAIGame(unsigned int seed) {
+static engine::Winner playAIGame(const std::vector<ai::AILevel>& levels, unsigned int seed) {
     engine::Engine engine;                       // Engine neuf à chaque partie
     engine.init();
     state::GameState& game = engine.getState();
@@ -166,18 +179,15 @@ static engine::Winner playAIGame(unsigned int seed) {
         engine.update();
     }
 
-    Controllers ctrl;
-    for (int i = 0; i < nb; i++)
-        ctrl.push_back(std::make_unique<ai::RandomAI>(game, seed + i));
-
+    Controllers ctrl = makeControllers(levels, game, seed);
     while (!engine::Rules::isGameOver(game) && playAITurn(engine, ctrl)) {}
     return engine::Rules::getWinner(game);
 }
 
-static void runAIBatch(int nbGames, unsigned int seed) {
+static void runAIBatch(int nbGames, const std::vector<ai::AILevel>& levels, unsigned int seed) {
     int mrx = 0, det = 0, none = 0;
     for (int g = 0; g < nbGames; g++) {
-        switch (playAIGame(seed + g * 100)) {
+        switch (playAIGame(levels,seed + g * 100)) {
             case engine::MRX:        mrx++; break;
             case engine::DETECTIVES: det++; break;
             default:                 none++; break;
@@ -305,6 +315,36 @@ static void runPathFinderDemo()
 
     cout << "Valid path: " << boolalpha << valid << endl;
 }
+
+
+// Mode "render" : tour 0 avec le moteur, puis affichage
+static void runRender(unsigned int seed) {
+    cout << "Seed utilisé : " << seed << endl;
+
+    engine::Engine engine;
+    engine.init();
+
+    int nbPlayers = (int) engine.getState().getPlayers().size();
+    vector<int> starts = engine::Rules::drawStartStations(nbPlayers, seed);
+    for (int i = 0; i < nbPlayers; i++) {
+        engine.addCommand(make_unique<engine::StartCommand>(i, starts[i]));
+        engine.update();
+        cout << playerName(i) << " commence en " << starts[i] << endl;
+    }
+
+    Controllers ctrl(nbPlayers);   // humains tant que le menu n'est pas validé
+
+    Scene scene(engine);
+    scene.aiTurn = [&]() { return playAITurn(engine, ctrl, true); };
+    scene.configureAI = [&](const std::vector<ai::AILevel>& levels) {
+        ctrl = makeControllers(levels, engine.getState(), std::random_device{}());
+    };
+    scene.runBatch = [&](const std::vector<ai::AILevel>& levels) {
+        runAIBatch(1000, levels, seed);
+    };
+    scene.runScene();
+}
+
 int main(int argc, char* argv[])
 {
     string mode = (argc >= 2) ? argv[1] : "render";
@@ -325,8 +365,7 @@ int main(int argc, char* argv[])
 
     } else if (mode == "ai") {
 
-        runAIBatch(argc >= 3 ? stoi(argv[2]) : 1000, 42);
-
+        runAIBatch(argc >= 3 ? stoi(argv[2]) : 1000, uniformLevels(ai::RANDOM), 42);
     } else {
 
         unsigned int seed = (argc >= 3)

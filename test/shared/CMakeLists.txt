@@ -13,3 +13,4 @@ add_custom_test(observer)
 
 add_custom_test(rules)
 add_custom_test(ai)
+add_custom_test(ai_factory)

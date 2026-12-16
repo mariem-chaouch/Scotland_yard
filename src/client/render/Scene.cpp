@@ -4,6 +4,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 #include "BoardLayer.h"
 #include "GameOverlayLayer.h"
@@ -71,9 +72,15 @@ namespace render {
     {
         waitingNextPlayer = false;
         statusMessage = "";
-        auto mainMenu = std::make_unique<MainMenuLayer>();
+        const int nbPlayers = static_cast<int>(gameState.getPlayers().size());
+        boardLayer = nullptr;
+        playersLayer = nullptr;
+        infoLayer = nullptr;
+        overlayLayer = nullptr;
+        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers);
         mainMenuLayer = mainMenu.get();
         layers.push_back(std::move(mainMenu));
+
     }
 
     void Scene::initScene()
@@ -152,7 +159,28 @@ namespace render {
 
     void Scene::startGame()
     {
+        if (!mainMenuLayer)
+            return;
+
+        // Copie : le menu est détruit plus bas
+        const std::vector<ai::AILevel> levels = mainMenuLayer->getLevels();
+        const bool allAI = std::all_of(levels.begin(), levels.end(),
+                                       [](ai::AILevel l) { return l != ai::HUMAN; });
+
+        if (allAI)
+        {
+            // Que des IA : pas de render, on ferme la fenêtre et on simule
+            window.close();
+            if (runBatch)
+                runBatch(levels);
+            return;
+        }
+
+        if (configureAI)
+            configureAI(levels);   // doit être appelé avant runAI() en fin de startGame
+
         unregisterObservers();
+        resetGame(engine);
 
         resetGame(engine);
 
@@ -211,7 +239,8 @@ namespace render {
         waitingNextPlayer = false;
         statusMessage = "";
 
-        auto mainMenu = std::make_unique<MainMenuLayer>();
+        const int nbPlayers = static_cast<int>(gameState.getPlayers().size());
+        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers);
         mainMenuLayer = mainMenu.get();
         layers.push_back(std::move(mainMenu));
 
@@ -267,6 +296,8 @@ namespace render {
         {
             if (mainMenuLayer->isStartButtonClicked(position))
                 startGame();
+            else
+                mainMenuLayer->onLevelButtonClicked(position);
             return;
         }
 
