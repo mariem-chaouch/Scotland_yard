@@ -15,39 +15,24 @@ namespace render {
         constexpr float BUTTON_WIDTH = 360.f;
         constexpr float BUTTON_HEIGHT = 80.f;
 
-        sf::Font font;
-
-        sf::Sprite newspaper;
-
-        sf::RectangleShape overlay;
-        sf::RectangleShape button;
-
-        sf::Text titleText;
-        sf::Text messageText;
-        sf::Text buttonText;
-
-        OverlayType type = NONE;
-
         void centerText(sf::Text& text, float x, float y)
         {
             const auto bounds = text.getLocalBounds();
-
-            text.setOrigin(
-                bounds.left + bounds.width / 2.f,
-                bounds.top + bounds.height / 2.f
-            );
-
+            text.setOrigin(bounds.left + bounds.width / 2.f,bounds.top + bounds.height / 2.f);
             text.setPosition(x, y);
         }
 
         // Texte du gagnant quand la partie est finie
         std::string winnerText(const state::GameState& gameState)
         {
-            int capturer = engine::Rules::getCapturer(gameState);
+            if (engine::Rules::getWinner(gameState) != engine::DETECTIVES)
+                return "Mister X wins!";
+
+            const int capturer = engine::Rules::getCapturer(gameState);
             if (capturer >= 0)
                 return gameState.getPlayers()[capturer]->getDisplayName()
                        + " caught Mister X! Detectives win.";
-            return "Mister X wins!";
+            return "Mister X is trapped! Detectives win.";
         }
 
     }
@@ -75,43 +60,13 @@ namespace render {
     void GameOverlayLayer::showTurnTransition(const std::string& playerName)
     {
         type = TURN_TRANSITION;
-
-        titleText.setFont(font);
-        titleText.setString("End of turn");
-        titleText.setCharacterSize(48);
-        titleText.setFillColor(TEXT_COLOR);
-
-        messageText.setFont(font);
-        messageText.setString(playerName + "'s turn");
-        messageText.setCharacterSize(32);
-        messageText.setFillColor(TEXT_COLOR);
-
-        buttonText.setFont(font);
-        buttonText.setString("Next player");
-        buttonText.setCharacterSize(30);
-        buttonText.setFillColor(TEXT_COLOR);
+        setContent("End of turn", 48, playerName + "'s turn", "Next player");
     }
 
-    void GameOverlayLayer::showGameOver(
-    )
+    void GameOverlayLayer::showGameOver()
     {
-        std::string winner = winnerText(gameState);
         type = GAME_OVER;
-
-        titleText.setFont(font);
-        titleText.setString("Game over");
-        titleText.setCharacterSize(56);
-        titleText.setFillColor(TEXT_COLOR);
-
-        messageText.setFont(font);
-        messageText.setString(winner);
-        messageText.setCharacterSize(32);
-        messageText.setFillColor(TEXT_COLOR);
-
-        buttonText.setFont(font);
-        buttonText.setString("Main menu");
-        buttonText.setCharacterSize(30);
-        buttonText.setFillColor(TEXT_COLOR);
+        setContent("Game over", 56, winnerText(gameState), "Main menu");
     }
 
     void GameOverlayLayer::hide()
@@ -121,27 +76,22 @@ namespace render {
 
     void GameOverlayLayer::draw(sf::RenderTarget& target)
     {
-        if (type == NONE)
+        if (type == NONE) {
             return;
+        }
 
         const auto size = target.getSize();
 
         const float centerX = size.x / 2.f;
-        const float centerY = size.y / 2.f;
-
+        const float centerY = size.y * (type == GAME_OVER ? 0.65f : 0.5f);
+        
         // Background
-        if (type == GAME_OVER)
-        {
+        if (type == GAME_OVER){
             FitSpriteToCenter(newspaper, target);
             target.draw(newspaper);
         }
-        else
-        {
-            overlay.setSize({
-                static_cast<float>(size.x),
-                static_cast<float>(size.y)
-            });
-
+        else{
+            overlay.setSize({static_cast<float>(size.x),static_cast<float>(size.y)});
             target.draw(overlay);
         }
 
@@ -155,30 +105,29 @@ namespace render {
 
         // Button
         button.setSize({BUTTON_WIDTH, BUTTON_HEIGHT});
-
-        button.setPosition(
-            centerX - BUTTON_WIDTH / 2.f,
-            centerY + 40.f
-        );
-
+        button.setPosition(centerX - BUTTON_WIDTH / 2.f,centerY + 40.f);
         target.draw(button);
 
         // Button text
-        centerText(
-            buttonText,
-            centerX,
-            centerY + 40.f + BUTTON_HEIGHT / 2.f
-        );
-
+        centerText(buttonText,centerX,centerY + 40.f + BUTTON_HEIGHT / 2.f);
         target.draw(buttonText);
     }
 
-    bool GameOverlayLayer::isButtonClicked(
-        sf::Vector2f position
-    ) const
-    {
-        return type != NONE &&
-               button.getGlobalBounds().contains(position);
+    bool GameOverlayLayer::isButtonClicked(sf::Vector2f position) const{
+        return type != NONE && button.getGlobalBounds().contains(position);
     }
 
+    void GameOverlayLayer::setupText(sf::Text& text, const std::string& content, unsigned int size) const {
+        text.setFont(font);
+        text.setString(content);
+        text.setCharacterSize(size);
+        text.setFillColor(TEXT_COLOR);
+    }
+
+    void GameOverlayLayer::setContent(const std::string& title, unsigned int titleSize,
+                    const std::string& message, const std::string& buttonLabel){
+        setupText(titleText, title, titleSize);
+        setupText(messageText, message, 32);
+        setupText(buttonText, buttonLabel, 30);
+    }
 }

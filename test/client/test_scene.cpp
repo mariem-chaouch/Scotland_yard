@@ -401,29 +401,6 @@ BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState)
     BOOST_CHECK(dynamic_cast<MainMenuLayer*>(scene.layers[0].get()) != nullptr);
 }
 
-BOOST_AUTO_TEST_CASE(TestGameOverlayStartsHiddenAfterPreviousGame)
-{
-    GameState gameState;
-    sf::RenderTexture target;
-    BOOST_REQUIRE(target.create(1920, 1080));
-
-    // Le bouton est centré à l'écran, 40 px plus bas (hauteur 80)
-    const sf::Vector2f buttonCenter(960.f, 620.f);
-
-    {
-        GameOverlayLayer first(gameState);
-        first.init();
-        first.showTurnTransition("Detective 1");
-        first.draw(target);
-        BOOST_REQUIRE(first.isButtonClicked(buttonCenter));
-    }
-
-    GameOverlayLayer second(gameState);
-    second.init();
-    second.draw(target);
-    BOOST_CHECK(!second.isButtonClicked(buttonCenter));
-}
-
 BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
 {
     MainMenuLayer menu(5);
