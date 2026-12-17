@@ -212,3 +212,11 @@ void Board::resetTaken() {
         transportMap[entry.second].setTaken(false);
     }
 }
+const TransportMap& Board::getTransportMap() const
+{
+    return transportMap;
+}
+Vertex Board::getVertex (int stationId) const
+{
+    return stationVertices.at(stationId);
+}

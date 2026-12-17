@@ -1,6 +1,8 @@
+#include <boost/graph/breadth_first_search.hpp>
+#include <boost/graph/visitors.hpp>
+#include <boost/property_map/property_map.hpp>
 #include  "PathFinder.h"
 #include "state/Board.h"
-#include <queue>
 #include <unordered_map>
 #include <algorithm>
 namespace ai
@@ -22,80 +24,130 @@ namespace ai
     }
     std::unordered_map<int, int>  PathFinder::getDistances (int from) const
     {
-        std::unordered_map<int, int>  distances;
-        std::queue<int>  queue;
+        const state::TransportMap& graph = board.getTransportMap();
+        const state::Vertex source = board.getVertex(from);
 
-        distances[from] = 0;
-        queue.push(from);
-        while (!queue.empty())
+        // Initialize distances
+        std::vector<int> distances(boost::num_vertices(graph), -1);
+
+        // Create the distance property map
+        auto indexMap = boost::get(boost::vertex_index, graph);
+
+        auto distanceMap = boost::make_iterator_property_map(
+            distances.begin(),
+            indexMap
+        );
+
+        // Initialize source distance
+        boost::put(distanceMap, source, 0);
+
+        // Execute Boost BFS
+        boost::breadth_first_search(
+            graph,
+            source,
+            boost::visitor(
+                boost::make_bfs_visitor(
+                    boost::record_distances(
+                        distanceMap,
+                        boost::on_tree_edge()
+                    )
+                )
+            )
+        );
+
+        // Convert vertex distances into station distances
+        std::unordered_map<int, int> result;
+
+        auto vertices = boost::vertices(graph);
+
+        for (auto it = vertices.first; it != vertices.second; ++it)
         {
-            int current = queue.front();
-            queue.pop();
+            const int distance = boost::get(distanceMap, *it);
 
-            for (int neighbor : board.getNeighbors(current))
+            if (distance != -1)
             {
-                if (distances.find(neighbor) == distances.end())
-                {
-                    distances[neighbor] = distances[current] + 1;
-                    queue.push(neighbor);
-                }
+                result[graph[*it].getId()] = distance;
             }
         }
 
-        return distances;
+        return result;
+
 
     }
     std::vector<int> PathFinder::getShortestPath(int from, int to) const
     {
-        std::unordered_map<int, int> parents;
-        std::queue<int> pending;
-
         // Validate the starting station
         board.getStation(from);
 
-        parents[from] = from;
-        pending.push(from);
+        const state::TransportMap& graph = board.getTransportMap();
+        const state::Vertex source = board.getVertex(from);
 
-        while (!pending.empty())
+        // Initialize predecessors
+        const state::Vertex invalidVertex =
+            boost::graph_traits<state::TransportMap>::null_vertex();
+
+        std::vector<state::Vertex> predecessors(
+            boost::num_vertices(graph),
+            invalidVertex
+        );
+
+        // Create the predecessor property map
+        auto indexMap = boost::get(boost::vertex_index, graph);
+
+        auto predecessorMap = boost::make_iterator_property_map(
+            predecessors.begin(),
+            indexMap
+        );
+
+        // Initialize source predecessor
+        boost::put(predecessorMap, source, source);
+
+        // Execute Boost BFS
+        boost::breadth_first_search(
+            graph,
+            source,
+            boost::visitor(
+                boost::make_bfs_visitor(
+                    boost::record_predecessors(
+                        predecessorMap,
+                        boost::on_tree_edge()
+                    )
+                )
+            )
+        );
+
+        // Find the destination vertex
+        state::Vertex destination;
+
+        try
         {
-            int current = pending.front();
-            pending.pop();
-
-            if (current == to)
-            {
-                break;
-            }
-
-            for (int neighbor : board.getNeighbors(current))
-            {
-                if (parents.find(neighbor) == parents.end())
-                {
-                    parents[neighbor] = current;
-                    pending.push(neighbor);
-                }
-            }
+            destination = board.getVertex(to);
         }
-
-        // No path found
-        if (parents.find(to) == parents.end())
+        catch (const std::out_of_range&)
         {
             return {};
         }
 
-        // Reconstruct the path
+        // No path found
+        if (boost::get(predecessorMap, destination) == invalidVertex)
+        {
+            return {};
+        }
+
+        // Reconstruct the shortest path
         std::vector<int> path;
 
-        int current = to;
+        state::Vertex current = destination;
 
-        while (current != from)
+        while (current != source)
         {
-            path.push_back(current);
-            current = parents.at(current);
+            path.push_back(graph[current].getId());
+
+            current = boost::get(predecessorMap, current);
         }
 
         path.push_back(from);
 
-        // Reverse the path
         std::reverse(path.begin(), path.end());
 
         return path;
