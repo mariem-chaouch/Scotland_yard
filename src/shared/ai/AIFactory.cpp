@@ -3,7 +3,8 @@
 
 namespace ai {
 
-    std::unique_ptr<AI> AIFactory::create(AILevel level, const state::GameState& state, unsigned int seed)
+    std::unique_ptr<AI> AIFactory::create(AILevel level, const state::GameState& state,
+                                          unsigned int seed, int player)
     {
         if (level == HUMAN)
             return nullptr;
