@@ -10,6 +10,10 @@ using namespace ai;
 using namespace state;
 
 
+// ============================================================
+// PathFinder construction
+// ============================================================
+
 // Test 1: Constructor
 BOOST_AUTO_TEST_CASE(TestPathFinderConstruction)
 {
@@ -18,6 +22,10 @@ BOOST_AUTO_TEST_CASE(TestPathFinderConstruction)
     BOOST_CHECK_NO_THROW(PathFinder pathFinder(board));
 }
 
+
+// ============================================================
+// Distance tests
+// ============================================================
 
 // Test 2: Distance from a station to itself
 BOOST_AUTO_TEST_CASE(TestDistanceSameStation)
@@ -139,6 +147,10 @@ BOOST_AUTO_TEST_CASE(TestNeighborDistances)
     }
 }
 
+
+// ============================================================
+// Shortest path tests
+// ============================================================
 
 // Test 10: Shortest path reconstruction
 BOOST_AUTO_TEST_CASE(TestShortestPath)
@@ -268,4 +280,174 @@ BOOST_AUTO_TEST_CASE(TestRepeatedCalls)
     BOOST_CHECK(path1 == path2);
 
     BOOST_CHECK_EQUAL(pathFinder.getDistance(77, 100), 3);
+}
+
+
+// ============================================================
+// Distance cache tests
+// ============================================================
+
+// Test 17: Consistency between getDistance and getDistances
+BOOST_AUTO_TEST_CASE(TestCachedDistancesConsistency)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const auto distances = pathFinder.getDistances(77);
+
+    BOOST_REQUIRE_EQUAL(distances.size(), 199u);
+
+    for (const auto& entry : distances)
+    {
+        BOOST_CHECK_EQUAL(
+            pathFinder.getDistance(77, entry.first),
+            entry.second
+        );
+    }
+}
+
+
+// Test 18: Cached distances match shortest paths
+BOOST_AUTO_TEST_CASE(TestCachedDistanceMatchesShortestPath)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const std::vector<int> stations = {
+        1, 30, 77, 100, 199
+    };
+
+    for (int from : stations)
+    {
+        for (int to : stations)
+        {
+            const auto path =
+                pathFinder.getShortestPath(from, to);
+
+            BOOST_REQUIRE(!path.empty());
+
+            BOOST_CHECK_EQUAL(path.front(), from);
+            BOOST_CHECK_EQUAL(path.back(), to);
+
+            BOOST_CHECK_EQUAL(
+                pathFinder.getDistance(from, to),
+                static_cast<int>(path.size()) - 1
+            );
+        }
+    }
+}
+
+
+// Test 19: Station occupancy does not affect cached distances
+BOOST_AUTO_TEST_CASE(TestCachedDistanceWithOccupiedStation)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const int initialDistance =
+        pathFinder.getDistance(77, 100);
+
+    BOOST_REQUIRE_EQUAL(initialDistance, 3);
+
+    board.setStationTaken(100, true);
+
+    BOOST_CHECK_EQUAL(
+        pathFinder.getDistance(77, 100),
+        initialDistance
+    );
+
+    board.setStationTaken(100, false);
+
+    BOOST_CHECK_EQUAL(
+        pathFinder.getDistance(77, 100),
+        initialDistance
+    );
+}
+
+
+// Test 20: All diagonal distances must be zero
+BOOST_AUTO_TEST_CASE(TestCacheDiagonal)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const auto stations = pathFinder.getDistances(77);
+
+    BOOST_REQUIRE_EQUAL(stations.size(), 199u);
+
+    for (const auto& entry : stations)
+    {
+        const int stationId = entry.first;
+
+        BOOST_CHECK_EQUAL(
+            pathFinder.getDistance(stationId, stationId),
+            0
+        );
+    }
+}
+
+
+// Test 21: Symmetry of the entire distance cache
+BOOST_AUTO_TEST_CASE(TestCacheFullSymmetry)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const auto stations = pathFinder.getDistances(77);
+
+    BOOST_REQUIRE_EQUAL(stations.size(), 199u);
+
+    for (const auto& from : stations)
+    {
+        for (const auto& to : stations)
+        {
+            BOOST_CHECK_EQUAL(
+                pathFinder.getDistance(from.first, to.first),
+                pathFinder.getDistance(to.first, from.first)
+            );
+        }
+    }
+}
+
+
+// Test 22: Every station has a complete cache row
+BOOST_AUTO_TEST_CASE(TestCacheCompleteness)
+{
+    Board board;
+    PathFinder pathFinder(board);
+
+    const auto stations = pathFinder.getDistances(77);
+
+    BOOST_REQUIRE_EQUAL(stations.size(), 199u);
+
+    for (const auto& entry : stations)
+    {
+        const int source = entry.first;
+
+        const auto distances =
+            pathFinder.getDistances(source);
+
+        BOOST_REQUIRE_EQUAL(distances.size(), 199u);
+
+        for (const auto& destination : stations)
+        {
+            BOOST_REQUIRE_EQUAL(
+                distances.count(destination.first),
+                1u
+            );
+
+            BOOST_CHECK_GE(
+                distances.at(destination.first),
+                0
+            );
+
+            BOOST_CHECK_EQUAL(
+                pathFinder.getDistance(
+                    source,
+                    destination.first
+                ),
+                distances.at(destination.first)
+            );
+        }
+    }
 }
