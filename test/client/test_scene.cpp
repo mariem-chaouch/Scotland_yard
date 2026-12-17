@@ -11,11 +11,17 @@
 #include "../../src/shared/state/Observer.h"
 #include "engine/MoveCommand.h"
 #include "render/GameOverlayLayer.h"
-
 #include <vector>
+#include <cstdlib>
 
 using namespace render;
 using namespace state;
+
+// Scene opens an SFML window: skip these tests when no display is available (CI server)
+static boost::test_tools::assertion_result hasDisplay(boost::unit_test::test_unit_id)
+{
+    return std::getenv("DISPLAY") != nullptr;
+}
 
 namespace {
     constexpr float MENU_PANEL_X = 1203.f;
@@ -46,7 +52,7 @@ static void unregisterObservers(Scene& scene)
     }
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneConstruction)
+BOOST_AUTO_TEST_CASE(TestSceneConstruction, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
 
@@ -62,7 +68,7 @@ BOOST_AUTO_TEST_CASE(TestSceneConstruction)
     );
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneInitialization)
+BOOST_AUTO_TEST_CASE(TestSceneInitialization, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
 
@@ -71,7 +77,7 @@ BOOST_AUTO_TEST_CASE(TestSceneInitialization)
     BOOST_CHECK_NO_THROW(scene.initScene());
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
+BOOST_AUTO_TEST_CASE(TestSceneDrawFrame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
 
@@ -82,7 +88,7 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawFrame)
     BOOST_CHECK_NO_THROW(scene.drawScene());
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
+BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
 
@@ -95,7 +101,7 @@ BOOST_AUTO_TEST_CASE(TestSceneRunReturnsWhenWindowIsClosed)
     BOOST_CHECK(!scene.window.isOpen());
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneStartGame)
+BOOST_AUTO_TEST_CASE(TestSceneStartGame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
 
@@ -125,7 +131,7 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGame)
     BOOST_CHECK(dynamic_cast<GameOverlayLayer*>(scene.layers[3].get()) != nullptr);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
+BOOST_AUTO_TEST_CASE(TestSceneRestartGame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -142,7 +148,7 @@ BOOST_AUTO_TEST_CASE(TestSceneRestartGame)
     BOOST_CHECK_EQUAL(scene.layers.size(), 4);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneStartGameWithoutMenuIsIgnored)
+BOOST_AUTO_TEST_CASE(TestSceneStartGameWithoutMenuIsIgnored, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -155,7 +161,7 @@ BOOST_AUTO_TEST_CASE(TestSceneStartGameWithoutMenuIsIgnored)
 
     BOOST_CHECK(scene.layers[0].get() == firstLayer);
 }
-BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
+BOOST_AUTO_TEST_CASE(TestSceneDrawGame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     GameState& gameState = engine.getState();
@@ -177,7 +183,7 @@ BOOST_AUTO_TEST_CASE(TestSceneDrawGame)
     unregisterObservers(scene);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneObserverNotification)
+BOOST_AUTO_TEST_CASE(TestSceneObserverNotification, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     GameState& gameState = engine.getState();
@@ -201,7 +207,7 @@ BOOST_AUTO_TEST_CASE(TestSceneObserverNotification)
     );
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneRunsAIWhenSet){
+BOOST_AUTO_TEST_CASE(TestSceneRunsAIWhenSet, * boost::unit_test::precondition(hasDisplay)){
     engine::Engine engine;
     Scene scene(engine);
 
@@ -225,7 +231,7 @@ BOOST_AUTO_TEST_CASE(TestSceneRunsAIWhenSet){
     BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneWithoutAIKeepsMrXTurn)
+BOOST_AUTO_TEST_CASE(TestSceneWithoutAIKeepsMrXTurn, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -236,7 +242,7 @@ BOOST_AUTO_TEST_CASE(TestSceneWithoutAIKeepsMrXTurn)
     BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 0);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneAIReturningFalseDoesNotLoop)
+BOOST_AUTO_TEST_CASE(TestSceneAIReturningFalseDoesNotLoop, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -246,7 +252,7 @@ BOOST_AUTO_TEST_CASE(TestSceneAIReturningFalseDoesNotLoop)
     unregisterObservers(scene);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneClickStationThenTicket)
+BOOST_AUTO_TEST_CASE(TestSceneClickStationThenTicket, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -259,7 +265,7 @@ BOOST_AUTO_TEST_CASE(TestSceneClickStationThenTicket)
     unregisterObservers(scene);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneMenuLevelClickDoesNotStartGame)
+BOOST_AUTO_TEST_CASE(TestSceneMenuLevelClickDoesNotStartGame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -274,7 +280,7 @@ BOOST_AUTO_TEST_CASE(TestSceneMenuLevelClickDoesNotStartGame)
     BOOST_CHECK(menu->getLevels()[1] == ai::HUMAN);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneConfigureAIReceivesMenuLevels)
+BOOST_AUTO_TEST_CASE(TestSceneConfigureAIReceivesMenuLevels, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -305,7 +311,7 @@ BOOST_AUTO_TEST_CASE(TestSceneConfigureAIReceivesMenuLevels)
     BOOST_CHECK(received[1] == ai::HUMAN);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneConfigureAIRunsBeforeFirstAITurn)
+BOOST_AUTO_TEST_CASE(TestSceneConfigureAIRunsBeforeFirstAITurn, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -335,7 +341,7 @@ BOOST_AUTO_TEST_CASE(TestSceneConfigureAIRunsBeforeFirstAITurn)
     BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch)
+BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -361,7 +367,7 @@ BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch)
         BOOST_CHECK(level == ai::RANDOM);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneAllAIWithoutBatchCallbackDoesNotCrash)
+BOOST_AUTO_TEST_CASE(TestSceneAllAIWithoutBatchCallbackDoesNotCrash, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -375,7 +381,7 @@ BOOST_AUTO_TEST_CASE(TestSceneAllAIWithoutBatchCallbackDoesNotCrash)
     BOOST_CHECK(!scene.window.isOpen());
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState)
+BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -401,7 +407,7 @@ BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState)
     BOOST_CHECK(dynamic_cast<MainMenuLayer*>(scene.layers[0].get()) != nullptr);
 }
 
-BOOST_AUTO_TEST_CASE(TestGameOverlayStartsHiddenAfterPreviousGame)
+BOOST_AUTO_TEST_CASE(TestGameOverlayStartsHiddenAfterPreviousGame, * boost::unit_test::precondition(hasDisplay))
 {
     GameState gameState;
     sf::RenderTexture target;
@@ -424,7 +430,7 @@ BOOST_AUTO_TEST_CASE(TestGameOverlayStartsHiddenAfterPreviousGame)
     BOOST_CHECK(!second.isButtonClicked(buttonCenter));
 }
 
-BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
+BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle, * boost::unit_test::precondition(hasDisplay))
 {
     MainMenuLayer menu(5);
 
