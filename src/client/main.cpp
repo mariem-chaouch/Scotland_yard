@@ -39,7 +39,7 @@ static Controllers makeControllers(const std::vector<ai::AILevel>& levels,
                                    const state::GameState& game, unsigned int seed) {
     Controllers ctrl;
     for (int i = 0; i < static_cast<int>(levels.size()); i++)
-        ctrl.push_back(ai::AIFactory::create(levels[i], game, seed + i));   // nullptr si HUMAN
+               ctrl.push_back(ai::AIFactory::create(levels[i], game, seed + i, i));      // nullptr si HUMAN
     return ctrl;
 }
 

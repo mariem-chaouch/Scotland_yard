@@ -58,7 +58,7 @@ namespace render {
         loadTextureFromFile("startButton.png");
         sprites.emplace_back(*textures.back());
 
-        if (!font.loadFromFile("../resources/arial.ttf"))
+        if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
             std::cerr << "MainMenuLayer : police introuvable" << std::endl;
     }
 

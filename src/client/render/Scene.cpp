@@ -131,8 +131,6 @@ namespace render {
         unregisterObservers();
         resetGame(engine);
 
-        resetGame(engine);
-
         boardLayer = nullptr;
         playersLayer = nullptr;
         infoLayer = nullptr;
