@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "state/MrX.h"
+#include "engine/Rules.h"
 
 namespace engine {
     namespace {

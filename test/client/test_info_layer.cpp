@@ -347,3 +347,54 @@ BOOST_AUTO_TEST_CASE(TestInfoLayerObserverTicketUpdate)
 
     BOOST_CHECK(counterChanged);
 }
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerDoubleMoveButton)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+    const sf::Vector2f onButton(100.f, 825.f);   // 5 joueurs : bouton entre y = 810 et 840
+
+    BOOST_CHECK(layer.isDoubleMoveButtonClicked(onButton));
+    BOOST_CHECK(!layer.isDoubleMoveButtonClicked({100.f, 700.f}));
+
+    gameState.setCurrentPlayer(gameState.getPlayers()[1]);   // un détective
+    BOOST_CHECK(!layer.isDoubleMoveButtonClicked(onButton));
+}
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerMoveMessage)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+    layer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    layer.setMoveMessage("Test");
+    target.clear();
+    layer.draw(target);
+    target.display();
+
+    BOOST_CHECK(target.getTexture().copyToImage().getPixel(360, 860) == sf::Color(60, 20, 20));
+}
+
+BOOST_AUTO_TEST_CASE(TestInfoLayerHistoryMarkers)
+{
+    GameState gameState;
+    InfoLayer layer(gameState);
+    layer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    target.clear();
+    layer.draw(target);
+    target.display();
+    const auto image = target.getTexture().copyToImage();
+
+    bool victoryFrame = false;
+    for (unsigned int y = 1010; y < 1080; ++y)
+        for (unsigned int x = 0; x < 1920; ++x)
+            if (image.getPixel(x, y) == sf::Color(60, 220, 110))
+                victoryFrame = true;
+
+    BOOST_CHECK(victoryFrame);
+}

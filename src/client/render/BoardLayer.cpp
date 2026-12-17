@@ -12,17 +12,7 @@ namespace {
     constexpr float FULL_TURN = 360.f;
     constexpr float PI = 3.14159265358979f;
 
-    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
-    constexpr state::Ticket MRX_SECTORS[] = {
-        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
-    constexpr state::Ticket DETECTIVE_SECTORS[] = {
-        state::TaxiTicket, state::TrainTicket, state::BusTicket};
-}
-
-namespace render {
-
     constexpr int STATION_COUNT = 199;
-    constexpr int MAP_SPRITE = 0;
 
     constexpr int SELECTION_3_START = 1;
     constexpr int SELECTION_4_START = 4;
@@ -35,6 +25,15 @@ namespace render {
     bool showSelection;
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
+
+    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
+    constexpr state::Ticket MRX_SECTORS[] = {
+        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
+    constexpr state::Ticket DETECTIVE_SECTORS[] = {
+        state::TaxiTicket, state::TrainTicket, state::BusTicket};
+}
+
+namespace render {
 
     BoardLayer::BoardLayer(const state::GameState& gameState)
     : gameState(gameState), selectedStationId(-1) {}
@@ -96,7 +95,7 @@ namespace render {
 
     void BoardLayer::draw(sf::RenderTarget& target)
     {
-        const int mapYoffset = 85;
+        constexpr int mapYoffset = 85;
         const sf::Vector2u textureSize = textures[0]->getSize();
         const sf::Vector2u windowSize = target.getSize();
 
@@ -197,19 +196,19 @@ namespace render {
     sf::FloatRect BoardLayer::getMapBounds() const
     {
         if (sprites.empty()) {
-            return sf::FloatRect();
+            return {};
         }
 
         return sprites[0].getGlobalBounds();
     }
 
-    void showSelectionAt(sf::Vector2f position)
+    static void showSelectionAt(sf::Vector2f position)
     {
         showSelection = true;
         selectionPosition = position;
     }
 
-    void hideSelection()
+    static void hideSelection()
     {
         showSelection = false;
     }

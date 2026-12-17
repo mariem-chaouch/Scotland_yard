@@ -241,3 +241,25 @@ BOOST_AUTO_TEST_CASE(TestBoardLayerSelectedStationId)
     BOOST_REQUIRE(!boardLayer.selectStationAt({bounds.left - 100.f, bounds.top - 100.f}));
     BOOST_CHECK_EQUAL(boardLayer.getSelectedStationId(), -1);
 }
+
+BOOST_AUTO_TEST_CASE(TestBoardLayerOutsideClickCancelsTicketChoice)
+{
+    GameState gameState;
+    BoardLayer boardLayer(gameState);
+    boardLayer.init();
+
+    sf::RenderTexture target;
+    BOOST_REQUIRE(target.create(1920, 1080));
+    boardLayer.draw(target);
+
+    const auto bounds = boardLayer.getMapBounds();
+    const auto position = gameState.getBoard().getStation(100).getPosition();
+    const sf::Vector2f center(bounds.left + position.x * bounds.width,
+                              bounds.top + position.y * bounds.height);
+
+    BOOST_REQUIRE(boardLayer.selectStationAt(center));
+    BOOST_REQUIRE(!boardLayer.selectStationAt({bounds.left - 100.f, bounds.top - 100.f}));
+
+    // La roue est fermée : un clic à son ancien emplacement ne choisit rien
+    BOOST_CHECK(!boardLayer.getTicketFromSelection({center.x + 30.f, center.y - 30.f}).has_value());
+}
