@@ -403,7 +403,8 @@ BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState)
 
 BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
 {
-    MainMenuLayer menu(5);
+    GameState gameState;
+    MainMenuLayer menu(5, gameState);
 
     BOOST_REQUIRE_EQUAL(menu.getLevels().size(), 5);
     for (const auto level : menu.getLevels())

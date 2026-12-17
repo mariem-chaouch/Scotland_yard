@@ -100,7 +100,10 @@ namespace render {
 
 
 
-    InfoLayer::InfoLayer(const state::GameState& gameState):gameState(gameState){}
+    InfoLayer::InfoLayer(const state::GameState& gameState):Layer(gameState)
+    {
+
+    }
 
 
 

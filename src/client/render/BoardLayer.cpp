@@ -12,7 +12,17 @@ namespace {
     constexpr float FULL_TURN = 360.f;
     constexpr float PI = 3.14159265358979f;
 
+    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
+    constexpr state::Ticket MRX_SECTORS[] = {
+        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
+    constexpr state::Ticket DETECTIVE_SECTORS[] = {
+        state::TaxiTicket, state::TrainTicket, state::BusTicket};
+}
+
+namespace render {
+
     constexpr int STATION_COUNT = 199;
+    constexpr int MAP_SPRITE = 0;
 
     constexpr int SELECTION_3_START = 1;
     constexpr int SELECTION_4_START = 4;
@@ -26,17 +36,7 @@ namespace {
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
 
-    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
-    constexpr state::Ticket MRX_SECTORS[] = {
-        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
-    constexpr state::Ticket DETECTIVE_SECTORS[] = {
-        state::TaxiTicket, state::TrainTicket, state::BusTicket};
-}
-
-namespace render {
-
-    BoardLayer::BoardLayer(const state::GameState& gameState)
-    : gameState(gameState), selectedStationId(-1) {}
+    BoardLayer::BoardLayer(const state::GameState& gameState) : Layer(gameState), selectedStationId(-1){}
 
     int BoardLayer::getSelectedStationId() const
     {

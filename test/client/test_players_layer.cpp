@@ -14,8 +14,8 @@ public:
 
     int updateCount = 0;
 
-    explicit TestablePlayersLayer(const GameState& gameState,  const BoardLayer&  boardLayer)
-        : PlayersLayer(gameState, boardLayer)
+    explicit TestablePlayersLayer(const BoardLayer& boardLayer, const GameState& gameState)
+        : PlayersLayer(boardLayer, gameState)
     {
     }
 
@@ -95,7 +95,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerInitialization)
 
     BoardLayer boardLayer(gameState);
 
-    TestablePlayersLayer playersLayer(gameState, boardLayer);
+    TestablePlayersLayer playersLayer(boardLayer, gameState);
 
     BOOST_CHECK_NO_THROW(playersLayer.init());
 
@@ -119,7 +119,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawsUnknownDetectiveColor)
     players[1]->setCurrentStationId(1);
     players[1]->setColor("purple");
 
-    PlayersLayer playersLayer(gameState, boardLayer);
+    PlayersLayer playersLayer(boardLayer, gameState);
     target.clear(sf::Color::Magenta);
     playersLayer.init();
     playersLayer.draw(target);
@@ -135,7 +135,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerObserverNotification)
 
     BoardLayer boardLayer(gameState);
 
-    TestablePlayersLayer playersLayer(gameState, boardLayer);
+    TestablePlayersLayer playersLayer(boardLayer, gameState);
 
     const auto players = gameState.getPlayers();
 
@@ -169,7 +169,7 @@ BOOST_AUTO_TEST_CASE(TestPlayersLayerDrawPawn)
 
     boardLayer.draw(target);
 
-    PlayersLayer playersLayer(gameState, boardLayer);
+    PlayersLayer playersLayer(boardLayer, gameState);
 
     target.clear(sf::Color::Magenta);
 

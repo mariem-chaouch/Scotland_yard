@@ -37,7 +37,7 @@ namespace render {
 
     }
 
-    GameOverlayLayer::GameOverlayLayer (const state::GameState& gameState):gameState(gameState){}
+    GameOverlayLayer::GameOverlayLayer (const state::GameState& gameState):Layer(gameState){}
 
     void GameOverlayLayer::init()
     {

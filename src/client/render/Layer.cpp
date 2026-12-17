@@ -2,7 +2,7 @@
 #include <SFML/Graphics.hpp>
 
 namespace render {
-    Layer::Layer () = default;
+    Layer::Layer (const state::GameState& gameState):gameState(gameState) {}
     Layer::~Layer () = default;
 
     void Layer::loadTextureFromFile(std::string fileName) {

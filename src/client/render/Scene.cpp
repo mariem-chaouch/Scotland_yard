@@ -59,7 +59,7 @@ namespace render {
         playersLayer = nullptr;
         infoLayer = nullptr;
         overlayLayer = nullptr;
-        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers);
+        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers,gameState);
         mainMenuLayer = mainMenu.get();
         layers.push_back(std::move(mainMenu));
 
@@ -144,7 +144,7 @@ namespace render {
         auto boardLayerPtr = std::make_unique<BoardLayer>(gameState);
         boardLayer = boardLayerPtr.get();
 
-        auto playersLayerPtr = std::make_unique<PlayersLayer>(gameState, *boardLayerPtr);
+        auto playersLayerPtr = std::make_unique<PlayersLayer>(*boardLayerPtr,gameState);
         playersLayer = playersLayerPtr.get();
 
         auto infoLayerPtr = std::make_unique<InfoLayer>(gameState);
@@ -189,7 +189,7 @@ namespace render {
         statusMessage = "";
 
         const int nbPlayers = static_cast<int>(gameState.getPlayers().size());
-        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers);
+        auto mainMenu = std::make_unique<MainMenuLayer>(nbPlayers,gameState);
         mainMenuLayer = mainMenu.get();
         layers.push_back(std::move(mainMenu));
 
