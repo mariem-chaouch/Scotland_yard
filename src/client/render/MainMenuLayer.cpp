@@ -46,7 +46,7 @@ namespace render {
         }
     }
 
-    MainMenuLayer::MainMenuLayer(int nbPlayers):levels(nbPlayers, ai::HUMAN) {
+    MainMenuLayer::MainMenuLayer(int nbPlayers,const state::GameState& gameState):levels(nbPlayers, ai::HUMAN) ,Layer(gameState){
 
     }
 

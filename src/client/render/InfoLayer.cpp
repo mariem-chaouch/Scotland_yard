@@ -28,7 +28,10 @@ namespace render {
 
 
 
-    InfoLayer::InfoLayer(const state::GameState& gameState):gameState(gameState){}
+    InfoLayer::InfoLayer(const state::GameState& gameState):Layer(gameState)
+    {
+
+    }
 
     template <typename T>
     void setOriginToCenter(T& object , bool centerX = true, bool centerY = true)

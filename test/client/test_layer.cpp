@@ -1,11 +1,14 @@
 #include <boost/test/unit_test.hpp>
 #include "../../src/client/render/Layer.h"
+#include "../../src/shared/state/GameState.h"
 
 using namespace render;
 
 class TestLayer : public Layer
 {
 public:
+  explicit TestLayer(const state::GameState& gameState) : Layer(gameState) {}
+
   bool initialized = false;
 
   void init() override
@@ -20,14 +23,16 @@ public:
 
 BOOST_AUTO_TEST_CASE(TestLayerConstruction)
 {
-  TestLayer layer;
+  state::GameState gameState;
+  TestLayer layer(gameState);
 
   BOOST_CHECK_EQUAL(layer.initialized, false);
 }
 
 BOOST_AUTO_TEST_CASE(TestLayerInitialization)
 {
-  TestLayer layer;
+  state::GameState gameState;
+  TestLayer layer(gameState);
 
   layer.init();
 

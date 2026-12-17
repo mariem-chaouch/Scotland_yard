@@ -12,10 +12,10 @@ namespace render {
     constexpr float MARKER_SIZE = 12.f;
 
     PlayersLayer::PlayersLayer(
-        const state::GameState& gameState,
-        const BoardLayer& boardLayer
+        const BoardLayer& boardLayer,
+        const state::GameState& gameState
     )
-        : gameState(gameState),
+        : Layer(gameState),
           boardLayer(boardLayer)
     {}
 

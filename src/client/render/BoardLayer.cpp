@@ -36,8 +36,9 @@ namespace render {
     sf::Vector2f selectionPosition;
     sf::Font stationFont;
 
-    BoardLayer::BoardLayer(const state::GameState& gameState)
-    : gameState(gameState), selectedStationId(-1) {}
+    BoardLayer::BoardLayer(const state::GameState& gameState) : Layer(gameState), selectedStationId(-1)
+    {
+    }
 
     int BoardLayer::getSelectedStationId() const
     {
