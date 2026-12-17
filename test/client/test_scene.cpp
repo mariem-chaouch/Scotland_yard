@@ -71,7 +71,7 @@ namespace {
 }
 
 // Remove observers before destroying the scene
-static void unregisterObservers(Scene& scene)
+static void unregisterObservers(const Scene& scene)
 {
     for (auto& layer : scene.layers)
     {
@@ -321,19 +321,16 @@ BOOST_AUTO_TEST_CASE(TestSceneConfigureAIReceivesMenuLevels, * boost::unit_test:
     scene.handleMouseClick(levelButtonCenter(0));
 
     int configureCalls = 0;
-    int batchCalls = 0;
     std::vector<ai::AILevel> received;
     scene.configureAI = [&](const std::vector<ai::AILevel>& levels) {
         received = levels;
         ++configureCalls;
     };
-    scene.runBatch = [&](const std::vector<ai::AILevel>&) { ++batchCalls; };
 
     BOOST_REQUIRE_NO_THROW(scene.startGame());
     unregisterObservers(scene);
 
     BOOST_CHECK_EQUAL(configureCalls, 1);
-    BOOST_CHECK_EQUAL(batchCalls, 0);
     BOOST_CHECK(scene.window.isOpen());
     BOOST_CHECK_EQUAL(scene.layers.size(), 4);
 
@@ -372,7 +369,7 @@ BOOST_AUTO_TEST_CASE(TestSceneConfigureAIRunsBeforeFirstAITurn, * boost::unit_te
     BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch, * boost::unit_test::precondition(hasDisplay))
+BOOST_AUTO_TEST_CASE(TestSceneAllAIPlaysOneGame, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;
     Scene scene(engine);
@@ -382,34 +379,24 @@ BOOST_AUTO_TEST_CASE(TestSceneAllAIClosesWindowAndRunsBatch, * boost::unit_test:
     for (int i = 0; i < nbPlayers; ++i)
         scene.handleMouseClick(levelButtonCenter(i));
 
-    int batchCalls = 0;
-    std::vector<ai::AILevel> received;
-    scene.runBatch = [&](const std::vector<ai::AILevel>& levels) {
-        received = levels;
-        ++batchCalls;
+    scene.configureAI = [&](const std::vector<ai::AILevel>&) {
+        scene.aiTurn = [&]() -> bool {
+            const int player = engine.getCurrentPlayerIndex();
+            const auto moves = engine::Rules::getLegalMoves(engine.getState(), player);
+            if (moves.empty())
+                return false;
+            engine.addCommand(std::make_unique<engine::MoveCommand>(player, moves[0].first, moves[0].second));
+            engine.update();
+            return true;
+        };
     };
 
-    BOOST_REQUIRE_NO_THROW(scene.startGame());
+    scene.startGame();
+    unregisterObservers(scene);
 
-    BOOST_CHECK_EQUAL(batchCalls, 1);
-    BOOST_CHECK(!scene.window.isOpen());
-    BOOST_REQUIRE_EQUAL(static_cast<int>(received.size()), nbPlayers);
-    for (const auto level : received)
-        BOOST_CHECK(level == ai::RANDOM);
-}
-
-BOOST_AUTO_TEST_CASE(TestSceneAllAIWithoutBatchCallbackDoesNotCrash, * boost::unit_test::precondition(hasDisplay))
-{
-    engine::Engine engine;
-    Scene scene(engine);
-    scene.initScene();
-    const int nbPlayers = static_cast<int>(engine.getState().getPlayers().size());
-
-    for (int i = 0; i < nbPlayers; ++i)
-        scene.handleMouseClick(levelButtonCenter(i));
-
-    BOOST_CHECK_NO_THROW(scene.startGame());
-    BOOST_CHECK(!scene.window.isOpen());
+    BOOST_CHECK(scene.window.isOpen());
+    BOOST_CHECK(engine::Rules::isGameOver(engine.getState()));
+    BOOST_CHECK(scene.waitingNextPlayer);
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneBackToMenuResetsTransitionState, * boost::unit_test::precondition(hasDisplay))

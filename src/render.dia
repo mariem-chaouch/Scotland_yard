@@ -2400,7 +2400,7 @@
         <dia:point val="10.3568,16.8811"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="10.3068,16.8311;36.3168,41.1311"/>
+        <dia:rectangle val="10.3068,16.8311;36.3168,40.3311"/>
       </dia:attribute>
       <dia:attribute name="elem_corner">
         <dia:point val="10.3568,16.8811"/>
@@ -2409,7 +2409,7 @@
         <dia:real val="25.91"/>
       </dia:attribute>
       <dia:attribute name="elem_height">
-        <dia:real val="24.200000000000003"/>
+        <dia:real val="23.400000000000006"/>
       </dia:attribute>
       <dia:attribute name="name">
         <dia:string>#Scene#</dia:string>
@@ -2735,29 +2735,6 @@
         <dia:composite type="umlattribute">
           <dia:attribute name="name">
             <dia:string>#configureAI#</dia:string>
-          </dia:attribute>
-          <dia:attribute name="type">
-            <dia:string>#std::function&lt;void(const std::vector&lt;ai::AILevel&gt;&amp;)&gt;#</dia:string>
-          </dia:attribute>
-          <dia:attribute name="value">
-            <dia:string>##</dia:string>
-          </dia:attribute>
-          <dia:attribute name="comment">
-            <dia:string>##</dia:string>
-          </dia:attribute>
-          <dia:attribute name="visibility">
-            <dia:enum val="0"/>
-          </dia:attribute>
-          <dia:attribute name="abstract">
-            <dia:boolean val="false"/>
-          </dia:attribute>
-          <dia:attribute name="class_scope">
-            <dia:boolean val="false"/>
-          </dia:attribute>
-        </dia:composite>
-        <dia:composite type="umlattribute">
-          <dia:attribute name="name">
-            <dia:string>#runBatch#</dia:string>
           </dia:attribute>
           <dia:attribute name="type">
             <dia:string>#std::function&lt;void(const std::vector&lt;ai::AILevel&gt;&amp;)&gt;#</dia:string>
@@ -3469,7 +3446,7 @@
       </dia:attribute>
       <dia:connections>
         <dia:connection handle="0" to="O2" connection="6"/>
-        <dia:connection handle="1" to="O8" connection="64"/>
+        <dia:connection handle="1" to="O8" connection="62"/>
       </dia:connections>
       <dia:childnode parent="O1"/>
     </dia:object>
@@ -3800,17 +3777,17 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O14">
       <dia:attribute name="obj_pos">
-        <dia:point val="10.3076,28.9811"/>
+        <dia:point val="10.3076,28.5811"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-41.8675,28.0805;10.3576,29.6806"/>
+        <dia:rectangle val="-41.8675,27.8805;10.3576,29.4806"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="10.3076,28.9811"/>
-        <dia:point val="-30,28.9811"/>
+        <dia:point val="10.3076,28.5811"/>
+        <dia:point val="-30,28.5811"/>
         <dia:point val="-30,28.7"/>
         <dia:point val="-41.4175,28.7"/>
       </dia:attribute>
@@ -3847,7 +3824,7 @@
         <dia:color val="#000000ff"/>
       </dia:attribute>
       <dia:connections>
-        <dia:connection handle="0" to="O8" connection="64"/>
+        <dia:connection handle="0" to="O8" connection="62"/>
         <dia:connection handle="1" to="O13" connection="4"/>
       </dia:connections>
     </dia:object>
@@ -6494,17 +6471,17 @@
     </dia:object>
     <dia:object type="UML - Dependency" version="1" id="O35">
       <dia:attribute name="obj_pos">
-        <dia:point val="10.3568,36.5811"/>
+        <dia:point val="10.3568,35.7811"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="-41.8221,35.9209;10.4068,37.5209"/>
+        <dia:rectangle val="-41.8221,35.5209;10.4068,37.2308"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
       </dia:attribute>
       <dia:attribute name="orth_points">
-        <dia:point val="10.3568,36.5811"/>
-        <dia:point val="-15.3076,36.5811"/>
+        <dia:point val="10.3568,35.7811"/>
+        <dia:point val="-15.3076,35.7811"/>
         <dia:point val="-15.3076,36.7808"/>
         <dia:point val="-41.3721,36.7808"/>
       </dia:attribute>
@@ -6541,7 +6518,7 @@
         <dia:color val="#000000ff"/>
       </dia:attribute>
       <dia:connections>
-        <dia:connection handle="0" to="O8" connection="52"/>
+        <dia:connection handle="0" to="O8" connection="50"/>
         <dia:connection handle="1" to="O34" connection="8"/>
       </dia:connections>
     </dia:object>

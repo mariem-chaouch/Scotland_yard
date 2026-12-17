@@ -4,7 +4,6 @@
 #include <random>
 #include <string>
 #include <vector>
-#include <algorithm>
 
 #include "BoardLayer.h"
 #include "GameOverlayLayer.h"
@@ -113,17 +112,6 @@ namespace render {
 
         // Copie : le menu est détruit plus bas
         const std::vector<ai::AILevel> levels = mainMenuLayer->getLevels();
-        const bool allAI = std::all_of(levels.begin(), levels.end(),
-                                       [](ai::AILevel l) { return l != ai::HUMAN; });
-
-        if (allAI)
-        {
-            // Que des IA : pas de render, on ferme la fenêtre et on simule
-            window.close();
-            if (runBatch)
-                runBatch(levels);
-            return;
-        }
 
         if (configureAI)
             configureAI(levels);   // doit être appelé avant runAI() en fin de startGame

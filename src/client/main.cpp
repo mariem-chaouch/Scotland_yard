@@ -340,9 +340,7 @@ static void runRender(unsigned int seed) {
     scene.configureAI = [&](const std::vector<ai::AILevel>& levels) {
         ctrl = makeControllers(levels, engine.getState(), std::random_device{}());
     };
-    scene.runBatch = [&](const std::vector<ai::AILevel>& levels) {
-        runAIBatch(100, levels, seed);
-    };
+
     scene.runScene();
 
     if (!engine.saveRecord("record.json")) {
