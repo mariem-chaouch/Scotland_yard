@@ -13,6 +13,8 @@
 #include "render/GameOverlayLayer.h"
 #include <vector>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 
 #include "engine/StartCommand.h"
 
@@ -26,6 +28,24 @@ namespace {
     constexpr float MENU_ROW_HEIGHT = 56.f;
     constexpr float MENU_LABEL_WIDTH = 150.f;
     constexpr float MENU_BUTTON_WIDTH = 210.f;
+
+    const sf::Vector2f START_CLICK(1210.f, 710.f);
+    const sf::Vector2f LOAD_CLICK(1404.f, 885.f);
+
+    // Met de côté ton vrai record.json, puis le restaure
+    struct RecordGuard {
+        RecordGuard() {
+            std::filesystem::remove("record.json.bak");
+            if (std::filesystem::exists("record.json"))
+                std::filesystem::rename("record.json", "record.json.bak");
+        }
+        ~RecordGuard() {
+            std::error_code ec;
+            std::filesystem::remove("record.json", ec);
+            if (std::filesystem::exists("record.json.bak", ec))
+                std::filesystem::rename("record.json.bak", "record.json", ec);
+        }
+    };
 
     // Centre du bouton de niveau du joueur i
     sf::Vector2f levelButtonCenter(int player)
@@ -551,4 +571,64 @@ BOOST_AUTO_TEST_CASE(TestSceneAutoPassBlockedDetectives, * boost::unit_test::pre
 // Au tour 0, personne ne peut bouger mais passer est interdit : la boucle s'arrête
 BOOST_AUTO_TEST_CASE(TestSceneAutoPassRefused, * boost::unit_test::precondition(hasDisplay)) {
     engine::Engine engine;
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneStartButtonClick, * boost::unit_test::precondition(hasDisplay))
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    scene.drawScene();                  // indispensable : positionne le bouton
+
+    scene.handleMouseClick(START_CLICK);
+
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 4);
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneLoadGame, * boost::unit_test::precondition(hasDisplay))
+{
+    RecordGuard guard;
+
+    // Partie source : placement, puis un coup de Mister X
+    engine::Engine source;
+    source.init();
+    const int nb = static_cast<int>(source.getState().getPlayers().size());
+    const auto starts = engine::Rules::drawStartStations(nb, 42);
+    for (int i = 0; i < nb; i++) {
+        source.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+        source.update();
+    }
+    const auto moves = engine::Rules::getLegalMoves(source.getState(), 0);
+    BOOST_REQUIRE(!moves.empty());
+    source.addCommand(std::make_unique<engine::MoveCommand>(0, moves[0].first, moves[0].second));
+    source.update();
+    BOOST_REQUIRE(source.saveRecord("record.json"));
+
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    scene.drawScene(),
+    scene.handleMouseClick(LOAD_CLICK);
+
+    BOOST_CHECK_EQUAL(scene.layers.size(), 4);
+    BOOST_CHECK_EQUAL(engine.getRecord().size(), source.getRecord().size());
+    BOOST_CHECK_EQUAL(engine.getState().getTurn(), source.getState().getTurn());
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), source.getCurrentPlayerIndex());
+    unregisterObservers(scene);
+}
+
+BOOST_AUTO_TEST_CASE(TestSceneLoadInvalidFileStaysOnMenu, * boost::unit_test::precondition(hasDisplay))
+{
+    RecordGuard guard;
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+
+    scene.handleMouseClick(LOAD_CLICK);              // fichier absent
+    BOOST_CHECK_EQUAL(scene.layers.size(), 1);
+
+    std::ofstream("record.json") << "pas du json";
+    scene.handleMouseClick(LOAD_CLICK);              // fichier invalide
+    BOOST_CHECK_EQUAL(scene.layers.size(), 1);
 }

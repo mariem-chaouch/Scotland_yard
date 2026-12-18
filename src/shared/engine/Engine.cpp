@@ -4,6 +4,10 @@
 #include <fstream>
 #include <iostream>
 
+#include "DoubleMoveCommand.h"
+#include "MoveCommand.h"
+#include "PassCommand.h"
+#include "StartCommand.h"
 #include "state/MrX.h"
 #include "engine/Rules.h"
 
@@ -30,6 +34,56 @@ namespace engine {
             state::GameState& gameState;
             bool committed = false;
         };
+
+    // Lit le fichier ; false s'il est absent, mal formé ou vide
+    bool readRecord(const std::string& path, Json::Value& loaded) {
+        std::ifstream file(path);
+        std::string errors;
+        return file
+            && Json::parseFromStream(Json::CharReaderBuilder(), file, &loaded, &errors)
+            && loaded.isArray() && !loaded.empty();
+    }
+
+    state::Ticket readTicket(const Json::Value& move) {
+        return static_cast<state::Ticket>(move["ticket"].asInt());
+    }
+
+    // Recrée la commande d'une entrée ; nullptr si le type est inconnu
+    std::unique_ptr<Command> makeCommand(const Json::Value& entry) {
+        const int player = entry["player"].asInt();
+        switch (entry["type"].asInt()) {
+            case START:
+                return std::make_unique<StartCommand>(player, entry["station"].asInt());
+            case MOVE:
+                return std::make_unique<MoveCommand>(
+                    player, entry["destination"].asInt(), readTicket(entry));
+            case DOUBLE_MOVE:
+                return std::make_unique<DoubleMoveCommand>(player,
+                    entry["first"]["destination"].asInt(), readTicket(entry["first"]),
+                    entry["second"]["destination"].asInt(), readTicket(entry["second"]));
+            case PASS:
+                return std::make_unique<PassCommand>(player);
+            default:
+                return nullptr;
+        }
+    }
+
+    // Rejoue les entrées dans l'ordre ; false dès qu'une commande est invalide ou refusée
+    bool replay(Engine& engine, const Json::Value& entries) {
+        for (const Json::Value& entry : entries) {
+            auto command = makeCommand(entry);
+            if (!command) {
+                return false;
+            }
+            const auto before = engine.getRecord().size();
+            engine.addCommand(std::move(command));
+            engine.update();
+            if (engine.getRecord().size() == before) {
+                return false;
+            }
+        }
+        return true;
+    }
     }
 
     // Constructeur : l'historique commence comme un tableau JSON vide
@@ -68,7 +122,7 @@ namespace engine {
     void Engine::addCommand(std::unique_ptr<Command> ptr_cmd) {
         commands.push_back(std::move(ptr_cmd));
     }
-
+    
     // Renvoie l'historique des coups joués, au format JSON
     const Json::Value &Engine::getRecord() const{
         return record;
@@ -171,5 +225,30 @@ namespace engine {
             case NOT_MRX:             return "Only Mister X can double move";
             default:                          return "Unknown move error";
         }
+    }
+
+    // Rejoue une partie enregistrée ; false si le fichier est absent ou invalide
+    bool Engine::loadRecord(const std::string& path) {
+        Json::Value loaded;
+        if (!readRecord(path, loaded)) {
+            return false;                    // la partie en cours n'est pas touchée
+        }
+
+        const std::string savedPath = recordPath;
+        recordPath.clear();                  // pas de sauvegarde pendant qu'on rejoue
+        init();
+
+        bool valid = false;
+        try {
+            valid = replay(*this, loaded);
+        } catch (const Json::Exception&) {
+            // champ du mauvais type : le fichier est invalide
+        }
+
+        recordPath = savedPath;
+        if (!valid) {
+            init();
+        }
+        return valid;
     }
 }

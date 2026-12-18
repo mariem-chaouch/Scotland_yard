@@ -327,11 +327,6 @@ static void runRender(unsigned int seed) {
 
     int nbPlayers = (int) engine.getState().getPlayers().size();
     vector<int> starts = engine::Rules::drawStartStations(nbPlayers, seed);
-    for (int i = 0; i < nbPlayers; i++) {
-        engine.addCommand(make_unique<engine::StartCommand>(i, starts[i]));
-        engine.update();
-        cout << playerName(i) << " commence en " << starts[i] << endl;
-    }
 
     Controllers ctrl(nbPlayers);   // humains tant que le menu n'est pas validé
 
@@ -343,7 +338,7 @@ static void runRender(unsigned int seed) {
 
     scene.runScene();
 
-    if (!engine.saveRecord("record.json")) {
+    if (!engine.getRecord().empty() && !engine.saveRecord("record.json")) {
         cerr << "ERREUR : impossible d'écrire record.json" << endl;
     }
 }
