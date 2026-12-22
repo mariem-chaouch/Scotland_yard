@@ -11,7 +11,6 @@
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
-#include "TransportSelection.h"
 #include "engine/Rules.h"
 #include "state/Observer.h"
 #include "engine/Engine.h"
@@ -78,6 +77,7 @@ namespace render {
         }
 
         if (boardLayer) {
+            updateAllowedTickets();
             boardLayer->drawSelection(window);
         }
         window.display();
@@ -385,5 +385,25 @@ namespace render {
             played = true;
         }
         return played;
+    }
+
+    void Scene::updateAllowedTickets() {
+        if (!boardLayer) return;
+        const int station = boardLayer->getSelectedStationId();
+        if (station < 0) return;                       // aucune station sélectionnée
+
+        const int player = engine.getCurrentPlayerIndex();
+        std::set<state::Ticket> allowed;
+        for (const state::Ticket ticket : {state::TaxiTicket, state::BusTicket,
+                                           state::TrainTicket, state::BlackTicket}) {
+            const auto error = (mode == DOUBLE_SECOND)
+                ? engine::Rules::checkDoubleMove(gameState, player, firstDestination,
+                                                 firstTicket, station, ticket)
+                : engine::Rules::checkMove(gameState, player, station, ticket);
+            if (error == engine::MOVE_ALLOWED) {
+                allowed.insert(ticket);
+            }
+                                           }
+        boardLayer->setAllowedTickets(allowed);
     }
 }

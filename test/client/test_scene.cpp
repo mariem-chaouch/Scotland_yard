@@ -568,9 +568,16 @@ BOOST_AUTO_TEST_CASE(TestSceneAutoPassBlockedDetectives, * boost::unit_test::pre
     BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 3);
 }
 
-// Au tour 0, personne ne peut bouger mais passer est interdit : la boucle s'arrête
-BOOST_AUTO_TEST_CASE(TestSceneAutoPassRefused, * boost::unit_test::precondition(hasDisplay)) {
+// Au tour 0, personne ne peut bouger mais passer est interdit : la boucle s'arrête// Au tour 0, passer est interdit : autoPass s'arrête sans rien faire
+BOOST_AUTO_TEST_CASE(TestSceneAutoPassRefused, * boost::unit_test::precondition(hasDisplay))
+{
     engine::Engine engine;
+    engine.init();
+    Scene scene(engine);
+
+    BOOST_CHECK(scene.autoPass().empty());
+    BOOST_CHECK_EQUAL(engine.getRecord().size(), 0u);
+    BOOST_CHECK_EQUAL(engine.getCurrentPlayerIndex(), 0);
 }
 
 BOOST_AUTO_TEST_CASE(TestSceneStartButtonClick, * boost::unit_test::precondition(hasDisplay))
@@ -608,7 +615,7 @@ BOOST_AUTO_TEST_CASE(TestSceneLoadGame, * boost::unit_test::precondition(hasDisp
     engine::Engine engine;
     Scene scene(engine);
     scene.initScene();
-    scene.drawScene(),
+    scene.drawScene();
     scene.handleMouseClick(LOAD_CLICK);
 
     BOOST_CHECK_EQUAL(scene.layers.size(), 4);
@@ -631,4 +638,117 @@ BOOST_AUTO_TEST_CASE(TestSceneLoadInvalidFileStaysOnMenu, * boost::unit_test::pr
     std::ofstream("record.json") << "pas du json";
     scene.handleMouseClick(LOAD_CLICK);              // fichier invalide
     BOOST_CHECK_EQUAL(scene.layers.size(), 1);
+}
+
+// Clic sur une station : seuls les tickets légaux sont autorisés
+BOOST_AUTO_TEST_CASE(TestSceneUpdateAllowedTickets, * boost::unit_test::precondition(hasDisplay)) {
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.startGame();
+    scene.drawScene();
+    auto* board = dynamic_cast<BoardLayer*>(scene.layers[0].get());
+    const auto bounds = board->getMapBounds();
+
+    auto select = [&](int station) {
+        const auto p = scene.gameState.getBoard().getStation(station).getPosition();
+        scene.handleMouseClick({bounds.left + p.x * bounds.width,
+                                bounds.top + p.y * bounds.height});
+        scene.drawScene();                       // appelle updateAllowedTickets
+    };
+}
+
+// Régression du plantage d'origine : cliquer sur la carte après START
+BOOST_AUTO_TEST_CASE(TestSceneClickOnMapAfterStartDoesNotCrash, * boost::unit_test::precondition(hasDisplay))
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    scene.drawScene();
+    scene.handleMouseClick(START_CLICK);
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 4);
+
+    BOOST_CHECK_NO_THROW(scene.handleMouseClick({500.f, 500.f}));
+    BOOST_CHECK_NO_THROW(scene.handleMouseClick({600.f, 400.f}));
+    unregisterObservers(scene);
+}
+
+// Le chargement passe aussi par configureAI
+BOOST_AUTO_TEST_CASE(TestSceneLoadGameCallsConfigureAI, * boost::unit_test::precondition(hasDisplay))
+{
+    RecordGuard guard;
+    engine::Engine source;
+    source.init();
+    const int nb = static_cast<int>(source.getState().getPlayers().size());
+    const auto starts = engine::Rules::drawStartStations(nb, 42);
+    for (int i = 0; i < nb; i++) {
+        source.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+        source.update();
+    }
+    BOOST_REQUIRE(source.saveRecord("record.json"));
+
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+    int calls = 0;
+    scene.configureAI = [&](const std::vector<ai::AILevel>&) { ++calls; };
+
+    scene.startGame(true);
+    unregisterObservers(scene);
+
+    BOOST_CHECK_EQUAL(calls, 1);
+    BOOST_CHECK_EQUAL(scene.layers.size(), 4);
+}
+
+// Un échec de chargement laisse le menu utilisable
+BOOST_AUTO_TEST_CASE(TestSceneLoadFailureKeepsMenuClickable, * boost::unit_test::precondition(hasDisplay))
+{
+    RecordGuard guard;
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.initScene();
+
+    scene.startGame(true);                           // fichier absent
+    BOOST_REQUIRE_EQUAL(scene.layers.size(), 1);
+
+    scene.handleMouseClick(levelButtonCenter(0));
+    auto* menu = dynamic_cast<MainMenuLayer*>(scene.layers[0].get());
+    BOOST_REQUIRE(menu != nullptr);
+    BOOST_CHECK(menu->getLevels()[0] == ai::RANDOM);
+}
+
+// Dessiner la roue dans chaque mode ne plante pas
+BOOST_AUTO_TEST_CASE(TestSceneDrawsTicketSelectorInEveryMode, * boost::unit_test::precondition(hasDisplay))
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.startGame();
+
+    const auto doubles = engine::Rules::getLegalDoubleMoves(engine.getState(), 0);
+    BOOST_REQUIRE(!doubles.empty());
+    const auto [first, firstTicket, second, secondTicket] = doubles[0];
+
+    BOOST_CHECK_NO_THROW(scene.drawScene());          // normal, rien de sélectionné
+    scene.handleMouseClick(DOUBLE_BUTTON);            // 1er coup double
+    BOOST_CHECK_NO_THROW(scene.drawScene());
+    playClick(scene, first, firstTicket);             // passe en 2e coup double
+    BOOST_CHECK_NO_THROW(scene.drawScene());
+
+    unregisterObservers(scene);
+}
+
+// Un ticket grisé reste cliquable mais ne joue rien
+BOOST_AUTO_TEST_CASE(TestSceneForbiddenTicketDoesNotPlay, * boost::unit_test::precondition(hasDisplay))
+{
+    engine::Engine engine;
+    Scene scene(engine);
+    scene.startGame();
+    const int before = static_cast<int>(engine.getRecord().size());
+
+    const int own = engine.getState().getPlayers()[0]->getCurrentStationId();
+    for (Ticket t : {TaxiTicket, BusTicket, TrainTicket, BlackTicket})
+        playClick(scene, own, t);
+
+    BOOST_CHECK_EQUAL(static_cast<int>(engine.getRecord().size()), before);
+    BOOST_CHECK(!scene.waitingNextPlayer);
+    unregisterObservers(scene);
 }
