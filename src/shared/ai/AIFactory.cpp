@@ -1,5 +1,7 @@
 #include "AIFactory.h"
 #include "RandomAI.h"
+#include "MrXHeuristicAI.h"
+#include "state/MrX.h"
 
 namespace ai {
 
@@ -9,7 +11,12 @@ namespace ai {
         if (level == HUMAN)
             return nullptr;
 
-        //TODO : Ajouter Heuristic et advanced
+        bool isMrX = dynamic_cast<state::MrX*>(state.getPlayers()[player]) != nullptr;
+
+        if (level == HEURISTIC && isMrX)
+            return std::make_unique<MrXHeuristicAI>(state, seed);
+
+        //TODO : DetectiveHeuristicAI and AdvancedAI
         return std::make_unique<RandomAI>(state, seed);
     }
 }

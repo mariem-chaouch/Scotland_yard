@@ -11,7 +11,8 @@ file(GLOB_RECURSE client_sources *.cpp)
 list(REMOVE_ITEM client_sources "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 
 # Build the "client" library, add required include and link against dependencies
-add_library(${lib_client_target} STATIC ${client_sources} ${jsoncpp_sources})
+add_library(${lib_client_target} STATIC ${client_sources} ${jsoncpp_sources}
+        render/TicketSelector.cpp)
 add_dependencies(${lib_client_target} generate-headers)
 target_include_directories(${lib_client_target} PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -30,7 +31,8 @@ target_compile_options(${lib_client_target} PUBLIC
   -Wall -Wextra 
 )
 # Compile "client" executable
-add_executable(${client_target} main.cpp)
+add_executable(${client_target} main.cpp
+)
 target_link_libraries(${client_target} PUBLIC 
   ${lib_client_target}
 )

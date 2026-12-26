@@ -8,37 +8,16 @@
 
 #include "state/MrX.h"
 
-namespace {
-    constexpr float FULL_TURN = 360.f;
-    constexpr float PI = 3.14159265358979f;
-
-    // Ordre des secteurs dans l'image, à partir du haut, dans le sens horaire
-    constexpr state::Ticket MRX_SECTORS[] = {
-        state::TaxiTicket, state::BlackTicket, state::TrainTicket, state::BusTicket};
-    constexpr state::Ticket DETECTIVE_SECTORS[] = {
-        state::TaxiTicket, state::TrainTicket, state::BusTicket};
-}
-
 namespace render {
 
     constexpr int STATION_COUNT = 199;
     constexpr int MAP_SPRITE = 0;
-
-    constexpr int SELECTION_3_START = 1;
-    constexpr int SELECTION_4_START = 4;
-
-    constexpr int STATION_SPRITE_START = 8;
-
+    constexpr int STATION_SPRITE_START = 1;
     constexpr float STATION_RADIUS = 10.f;
-    constexpr float SELECTION_RADIUS = 60.f;
 
-    bool showSelection;
-    sf::Vector2f selectionPosition;
-    sf::Font stationFont;
+    static sf::Font stationFont;
 
-    BoardLayer::BoardLayer(const state::GameState& gameState) : Layer(gameState), selectedStationId(-1)
-    {
-    }
+    BoardLayer::BoardLayer(const state::GameState& gameState) : Layer(gameState), selectedStationId(-1){}
 
     int BoardLayer::getSelectedStationId() const
     {
@@ -54,25 +33,7 @@ namespace render {
 
         sprites.emplace_back(*textures[0]);
 
-        //Selection Buttons
-        showSelection = false;
-        selectionPosition = {0.f,0.f};
-
-        loadTextureFromFile("selection3_train.png");
-        sprites.emplace_back(*textures.back());
-        loadTextureFromFile("selection3_taxi.png");
-        sprites.emplace_back(*textures.back());
-        loadTextureFromFile("selection3_bus.png");
-        sprites.emplace_back(*textures.back());
-
-        loadTextureFromFile("selection4_train.png");
-        sprites.emplace_back(*textures.back());
-        loadTextureFromFile("selection4_taxi.png");
-        sprites.emplace_back(*textures.back());
-        loadTextureFromFile("selection4_bus.png");
-        sprites.emplace_back(*textures.back());
-        loadTextureFromFile("selection4_black.png");
-        sprites.emplace_back(*textures.back());
+        ticketSelector.init();
 
         loadTextureFromFile("TrainStation.png");
         loadTextureFromFile("BusStation.png");
@@ -97,7 +58,7 @@ namespace render {
 
     void BoardLayer::draw(sf::RenderTarget& target)
     {
-        const int mapYoffset = 85;
+        constexpr int mapYoffset = 85;
         const sf::Vector2u textureSize = textures[0]->getSize();
         const sf::Vector2u windowSize = target.getSize();
 
@@ -164,55 +125,16 @@ namespace render {
     }
 
     void BoardLayer::drawSelection (sf::RenderTarget& target) {
-        if (showSelection)
-        {
-            auto* mrx = dynamic_cast<state::MrX*>(gameState.getCurrentPlayer());
-
-            auto selection_size = sprites[4].getTexture()->getSize();
-            if (mrx)
-            {
-                // Roue à 4 parts : taxi, métro, bus, noir
-                for (int i = 0; i < 4; ++i)
-                {
-                    sprites[SELECTION_4_START + i].setPosition(
-                        selectionPosition.x - selection_size.x / 2,
-                        selectionPosition.y - selection_size.y / 2
-                    );
-                    target.draw(sprites[SELECTION_4_START + i]);
-                }
-            }
-            else
-            {
-                for (int i = 0; i < 3; ++i)
-                {
-                    sprites[i + 1].setPosition(
-                        selectionPosition.x - selection_size.x / 2,
-                        selectionPosition.y - selection_size.y / 2
-                    );
-                    target.draw(sprites[SELECTION_3_START + i]);
-                }
-            }
-        }
+        ticketSelector.draw(target);
     }
 
     sf::FloatRect BoardLayer::getMapBounds() const
     {
         if (sprites.empty()) {
-            return sf::FloatRect();
+            return {};
         }
 
         return sprites[0].getGlobalBounds();
-    }
-
-    void showSelectionAt(sf::Vector2f position)
-    {
-        showSelection = true;
-        selectionPosition = position;
-    }
-
-    void hideSelection()
-    {
-        showSelection = false;
     }
 
     bool BoardLayer::selectStationAt(sf::Vector2f clickPosition)
@@ -237,7 +159,9 @@ namespace render {
                 if (distance <= STATION_RADIUS)
                 {
                     selectedStationId = id;
-                    showSelectionAt({x, y});
+
+                    const bool isMrX = dynamic_cast<const state::MrX*>(gameState.getCurrentPlayer()) != nullptr;
+                    ticketSelector.show({x, y}, id, isMrX);
                     return true;
                 }
             }
@@ -247,37 +171,20 @@ namespace render {
             }
         }
 
-        hideSelection();
+        ticketSelector.hide();
         selectedStationId = -1;
         return false;
     }
 
-    std::optional<state::Ticket> BoardLayer::getTicketFromSelection(sf::Vector2f clickPosition)
-    {
-        if (!showSelection) {
-            return std::nullopt;
+    std::optional<state::Ticket> BoardLayer::getTicketFromSelection(sf::Vector2f clickPosition){
+        auto ticket = ticketSelector.ticketAt(clickPosition);
+        if (ticket) {
+            ticketSelector.hide();
         }
+        return ticket;
+    }
 
-        const float dx = clickPosition.x - selectionPosition.x;
-        const float dy = clickPosition.y - selectionPosition.y;
-        if (std::hypot(dx, dy) > SELECTION_RADIUS) {
-            return std::nullopt;                    // clic hors de la roue
-        }
-
-        float angle = std::atan2(dy, dx) * 180.f / PI + 90.f;
-        if (angle < 0.f) {
-            angle += FULL_TURN;
-        }
-        if (angle >= FULL_TURN) {
-            angle -= FULL_TURN;
-        }
-
-        hideSelection();
-
-        const bool isMrX = dynamic_cast<const state::MrX*>(gameState.getCurrentPlayer()) != nullptr;
-        if (isMrX) {
-            return MRX_SECTORS[static_cast<int>(angle / 90.f)];
-        }
-        return DETECTIVE_SECTORS[static_cast<int>(angle / 120.f)];
+    void BoardLayer::setAllowedTickets(const std::set<state::Ticket>& tickets) {
+        ticketSelector.setAllowedTickets(tickets);
     }
 }
