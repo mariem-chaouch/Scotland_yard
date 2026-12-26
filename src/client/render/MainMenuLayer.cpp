@@ -44,6 +44,26 @@ namespace render {
                 default:            return "?";
             }
         }
+
+        const sf::FloatRect LOAD_BUTTON_RECT(1203.f, 850.f, 402.f, 70.f);
+
+        void drawLoadButton(sf::RenderTarget& target) {
+            sf::RectangleShape button({LOAD_BUTTON_RECT.width, LOAD_BUTTON_RECT.height});
+            button.setPosition(LOAD_BUTTON_RECT.left, LOAD_BUTTON_RECT.top);
+            button.setFillColor(sf::Color(5, 16, 29, 220));
+            button.setOutlineThickness(2.f);
+            button.setOutlineColor(sf::Color(212, 175, 55));
+            target.draw(button);
+
+            sf::Text text("LOAD GAME", font, 30);
+            text.setStyle(sf::Text::Bold);
+            text.setFillColor(sf::Color(212, 175, 55));
+            const sf::FloatRect bounds = text.getLocalBounds();
+            text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
+            text.setPosition(LOAD_BUTTON_RECT.left + LOAD_BUTTON_RECT.width / 2.f,
+                             LOAD_BUTTON_RECT.top + LOAD_BUTTON_RECT.height / 2.f);
+            target.draw(text);
+        }
     }
 
     MainMenuLayer::MainMenuLayer(int nbPlayers,const state::GameState& gameState):Layer(gameState),levels(nbPlayers, ai::HUMAN) {
@@ -58,7 +78,7 @@ namespace render {
         loadTextureFromFile("startButton.png");
         sprites.emplace_back(*textures.back());
 
-        if (!font.loadFromFile("../resources/arial.ttf"))
+        if (!font.loadFromFile(RESOURCE_DIR "/arial.ttf"))
             std::cerr << "MainMenuLayer : police introuvable" << std::endl;
     }
 
@@ -109,6 +129,7 @@ namespace render {
             text.setPosition(r.left + r.width / 2.f, centerY);
             target.draw(text);
         }
+        drawLoadButton(target);
     }
 
     bool MainMenuLayer::isStartButtonClicked(sf::Vector2f position)
@@ -130,8 +151,11 @@ namespace render {
         return false;
     }
 
-    const std::vector<ai::AILevel>& MainMenuLayer::getLevels() const
-    {
+    const std::vector<ai::AILevel>& MainMenuLayer::getLevels() const{
         return levels;
+    }
+
+    bool MainMenuLayer::isLoadButtonClicked(sf::Vector2f position) const {
+        return LOAD_BUTTON_RECT.contains(position);
     }
 }

@@ -39,7 +39,7 @@ static Controllers makeControllers(const std::vector<ai::AILevel>& levels,
                                    const state::GameState& game, unsigned int seed) {
     Controllers ctrl;
     for (int i = 0; i < static_cast<int>(levels.size()); i++)
-        ctrl.push_back(ai::AIFactory::create(levels[i], game, seed + i));   // nullptr si HUMAN
+               ctrl.push_back(ai::AIFactory::create(levels[i], game, seed + i, i));      // nullptr si HUMAN
     return ctrl;
 }
 
@@ -323,14 +323,10 @@ static void runRender(unsigned int seed) {
 
     engine::Engine engine;
     engine.init();
+    engine.setRecordPath("record.json");
 
     int nbPlayers = (int) engine.getState().getPlayers().size();
     vector<int> starts = engine::Rules::drawStartStations(nbPlayers, seed);
-    for (int i = 0; i < nbPlayers; i++) {
-        engine.addCommand(make_unique<engine::StartCommand>(i, starts[i]));
-        engine.update();
-        cout << playerName(i) << " commence en " << starts[i] << endl;
-    }
 
     Controllers ctrl(nbPlayers);   // humains tant que le menu n'est pas validé
 
@@ -339,10 +335,12 @@ static void runRender(unsigned int seed) {
     scene.configureAI = [&](const std::vector<ai::AILevel>& levels) {
         ctrl = makeControllers(levels, engine.getState(), std::random_device{}());
     };
-    scene.runBatch = [&](const std::vector<ai::AILevel>& levels) {
-        runAIBatch(1000, levels, seed);
-    };
+
     scene.runScene();
+
+    if (!engine.getRecord().empty() && !engine.saveRecord("record.json")) {
+        cerr << "ERREUR : impossible d'écrire record.json" << endl;
+    }
 }
 
 int main(int argc, char* argv[])
@@ -365,7 +363,7 @@ int main(int argc, char* argv[])
 
     } else if (mode == "ai") {
 
-        runAIBatch(argc >= 3 ? stoi(argv[2]) : 1000, uniformLevels(ai::RANDOM), 42);
+        runAIBatch(argc >= 3 ? stoi(argv[2]) : 100, uniformLevels(ai::RANDOM), 42);
     } else {
 
         unsigned int seed = (argc >= 3)

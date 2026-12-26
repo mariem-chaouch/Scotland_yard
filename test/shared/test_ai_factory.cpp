@@ -29,7 +29,7 @@ BOOST_AUTO_TEST_CASE(TestAIFactoryHumanHasNoController)
     engine::Engine engine;
     engine.init();
 
-    BOOST_CHECK(ai::AIFactory::create(ai::HUMAN, engine.getState(), 1) == nullptr);
+    BOOST_CHECK(ai::AIFactory::create(ai::HUMAN, engine.getState(), 1, 0) == nullptr);
 }
 
 BOOST_AUTO_TEST_CASE(TestAIFactoryCreatesControllerForEveryAILevel)
@@ -37,9 +37,9 @@ BOOST_AUTO_TEST_CASE(TestAIFactoryCreatesControllerForEveryAILevel)
     engine::Engine engine;
     engine.init();
 
-    BOOST_CHECK(ai::AIFactory::create(ai::RANDOM, engine.getState(), 1) != nullptr);
-    BOOST_CHECK(ai::AIFactory::create(ai::HEURISTIC, engine.getState(), 1) != nullptr);
-    BOOST_CHECK(ai::AIFactory::create(ai::ADVANCED, engine.getState(), 1) != nullptr);
+    BOOST_CHECK(ai::AIFactory::create(ai::RANDOM, engine.getState(), 1, 0) != nullptr);
+    BOOST_CHECK(ai::AIFactory::create(ai::HEURISTIC, engine.getState(), 1, 0) != nullptr);
+    BOOST_CHECK(ai::AIFactory::create(ai::ADVANCED, engine.getState(), 1, 0) != nullptr);
 }
 
 BOOST_AUTO_TEST_CASE(TestAIFactoryControllerPlaysAcceptedMove)
@@ -47,7 +47,7 @@ BOOST_AUTO_TEST_CASE(TestAIFactoryControllerPlaysAcceptedMove)
     engine::Engine engine;
     startEngine(engine, 42);
 
-    auto controller = ai::AIFactory::create(ai::RANDOM, engine.getState(), 7);
+    auto controller = ai::AIFactory::create(ai::RANDOM, engine.getState(), 7, 0);
     BOOST_REQUIRE(controller != nullptr);
 
     const auto before = engine.getRecord().size();
@@ -62,8 +62,8 @@ BOOST_AUTO_TEST_CASE(TestAIFactorySameSeedGivesSameFirstMove)
     engine::Engine engine;
     startEngine(engine, 42);
 
-    auto first = ai::AIFactory::create(ai::RANDOM, engine.getState(), 123);
-    auto second = ai::AIFactory::create(ai::RANDOM, engine.getState(), 123);
+    auto first = ai::AIFactory::create(ai::RANDOM, engine.getState(), 123, 0);
+    auto second = ai::AIFactory::create(ai::RANDOM, engine.getState(), 123, 0);
     BOOST_REQUIRE(first != nullptr);
     BOOST_REQUIRE(second != nullptr);
 
@@ -79,7 +79,7 @@ BOOST_AUTO_TEST_CASE(TestAIFactoryControllersPlayWholeGame)
     // Un contrôleur par joueur, comme dans le main (seed + i)
     std::vector<std::unique_ptr<ai::AI>> controllers;
     for (int i = 0; i < nbPlayers; i++)
-        controllers.push_back(ai::AIFactory::create(ai::RANDOM, engine.getState(), 100 + i));
+        controllers.push_back(ai::AIFactory::create(ai::RANDOM, engine.getState(), 100 + i, i));
 
     bool refused = false;
     while (!engine::Rules::isGameOver(engine.getState()) && !refused)

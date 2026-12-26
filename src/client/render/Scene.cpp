@@ -1,17 +1,16 @@
 #include "Scene.h"
 
+#include <filesystem>
 #include <iostream>
 #include <random>
 #include <string>
 #include <vector>
-#include <algorithm>
 
 #include "BoardLayer.h"
 #include "GameOverlayLayer.h"
 #include "InfoLayer.h"
 #include "MainMenuLayer.h"
 #include "PlayersLayer.h"
-#include "TransportSelection.h"
 #include "engine/Rules.h"
 #include "state/Observer.h"
 #include "engine/Engine.h"
@@ -32,14 +31,14 @@ namespace render {
         MainMenuLayer* mainMenuLayer = nullptr;
 
         // Nouvelle partie : moteur remis à zéro + nouveau tirage des stations de départ
-        void resetGame(engine::Engine& eng)
-        {
+        void resetGame(engine::Engine& eng){
             eng.init();
             const auto nbPlayers = static_cast<int>(eng.getState().getPlayers().size());
             std::vector<int> starts =
                 engine::Rules::drawStartStations(nbPlayers, std::random_device{}());
-            for (int i = 0; i < nbPlayers; i++)
+            for (int i = 0; i < nbPlayers; i++) {
                 eng.addCommand(std::make_unique<engine::StartCommand>(i, starts[i]));
+            }
             eng.update();
         }
     }
@@ -50,8 +49,7 @@ namespace render {
     engine(engine),
     mode(NORMAL),
     firstDestination(0),
-    firstTicket(state::TaxiTicket)
-    {
+    firstTicket(state::TaxiTicket){
         waitingNextPlayer = false;
         statusMessage = "";
         const int nbPlayers = static_cast<int>(gameState.getPlayers().size());
@@ -65,40 +63,36 @@ namespace render {
 
     }
 
-    void Scene::initScene()
-    {
+    void Scene::initScene() const{
         for (auto& layer : layers) {
             layer->init();
         }
     }
 
-    void Scene::drawScene()
-    {
+    void Scene::drawScene(){
         window.clear(sf::Color(5,16,29));
 
         for (auto& layer : layers) {
             layer->draw(window);
         }
 
-        if (boardLayer)
+        if (boardLayer) {
+            updateAllowedTickets();
             boardLayer->drawSelection(window);
-
+        }
         window.display();
     }
 
-    void Scene::runScene()
-    {
+    void Scene::runScene(){
         initScene();
 
         while (window.isOpen()) {
-
             handleEvents();
             drawScene();
         }
     }
 
-    void Scene::unregisterObservers()
-    {
+    void Scene::unregisterObservers() const{
         for (auto& layer : layers)
         {
             if (auto* observer = dynamic_cast<state::Observer*>(layer.get()))
@@ -106,32 +100,27 @@ namespace render {
         }
     }
 
-    void Scene::startGame()
-    {
+    void Scene::startGame(bool fromFile){
         if (!mainMenuLayer)
             return;
 
         // Copie : le menu est détruit plus bas
         const std::vector<ai::AILevel> levels = mainMenuLayer->getLevels();
-        const bool allAI = std::all_of(levels.begin(), levels.end(),
-                                       [](ai::AILevel l) { return l != ai::HUMAN; });
 
-        if (allAI)
-        {
-            // Que des IA : pas de render, on ferme la fenêtre et on simule
-            window.close();
-            if (runBatch)
-                runBatch(levels);
-            return;
-        }
-
-        if (configureAI)
+        if (configureAI) {
             configureAI(levels);   // doit être appelé avant runAI() en fin de startGame
-
+        }
         unregisterObservers();
-        resetGame(engine);
-
-        resetGame(engine);
+        if (!fromFile) {
+            std::error_code ec;   // pas d'exception si record.json n'existe pas
+            std::filesystem::copy_file("record.json", "record_backup.json",
+                std::filesystem::copy_options::overwrite_existing, ec);
+            resetGame(engine);
+        }
+        else if (!engine.loadRecord("record.json")) {
+            std::cerr << "Impossible de charger record.json" << std::endl;
+            return;                          // on reste sur le menu
+        }
 
         boardLayer = nullptr;
         playersLayer = nullptr;
@@ -168,13 +157,14 @@ namespace render {
         playersLayer->update();
         infoLayer->update();
 
-        if (runAI()) {
+        const bool aiPlayed = runAI();
+        const bool passed = !autoPass().empty();
+        if (aiPlayed || passed || engine::Rules::isGameOver(gameState)) {
             afterMoveAccepted();
         }
     }
 
-    void Scene::backToMenu ()
-    {
+    void Scene::backToMenu (){
         unregisterObservers();
 
         boardLayer = nullptr;
@@ -196,27 +186,23 @@ namespace render {
         initScene();
     };
 
-    void Scene::handleTransitionClick(sf::Vector2f position)
-    {
-
-        if (!overlayLayer->isButtonClicked(position))
+    void Scene::handleTransitionClick(sf::Vector2f position){
+        if (!overlayLayer->isButtonClicked(position)) {
             return;
+        }
 
-        if (engine::Rules::isGameOver(gameState))
+        if (engine::Rules::isGameOver(gameState)) {
             backToMenu();
-        else
-        {
+        }
+        else{
             waitingNextPlayer = false;
             overlayLayer->hide();
         }
     }
 
-    void Scene::handleGameClick(sf::Vector2f position)
-    {
-        if (infoLayer->isDoubleMoveButtonClicked(position))
-        {
-            if (mode == NORMAL)
-            {
+    void Scene::handleGameClick(sf::Vector2f position){
+        if (infoLayer->isDoubleMoveButtonClicked(position)){
+            if (mode == NORMAL){
                 mode = DOUBLE_FIRST;
                 infoLayer->setDoubleMoveMessage("Choose the 1st destination");
             }
@@ -233,24 +219,26 @@ namespace render {
         }
     }
 
-    void Scene::handleMouseClick(sf::Vector2f position)
-    {
-        if (waitingNextPlayer)
-        {
+    void Scene::handleMouseClick(sf::Vector2f position){
+        if (waitingNextPlayer){
             handleTransitionClick(position);
             return;
         }
 
-        if (mainMenuLayer)
-        {
-            if (mainMenuLayer->isStartButtonClicked(position))
+        if (mainMenuLayer) {                 // on est sur le menu
+            if (mainMenuLayer->isStartButtonClicked(position)) {
                 startGame();
-            else
+            }
+            else if (mainMenuLayer->isLoadButtonClicked(position)) {
+                startGame(true);
+            }
+            else {
                 mainMenuLayer->onLevelButtonClicked(position);
-            return;
+            }
+            return;                          // ce return doit être DANS le if
         }
 
-        handleGameClick(position);
+        handleGameClick(position);           // on est en partie
     }
 
     void Scene::handleEvents() {
@@ -262,8 +250,7 @@ namespace render {
                 break;
             }
 
-            if (event.type == sf::Event::Resized)
-            {
+            if (event.type == sf::Event::Resized){
                 sf::FloatRect visibleArea(
                     0.f, 0.f,
                     static_cast<float>(event.size.width),
@@ -273,48 +260,37 @@ namespace render {
                 window.setView(sf::View(visibleArea));
             }
 
-            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
-            {
-                sf::Vector2i pixelPosition(
-                    event.mouseButton.x,
-                    event.mouseButton.y
-                );
+            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left){
+                sf::Vector2i pixelPosition(event.mouseButton.x,event.mouseButton.y);
 
-                sf::Vector2f mouseWorld =
-                    window.mapPixelToCoords(pixelPosition);
+                sf::Vector2f mouseWorld =window.mapPixelToCoords(pixelPosition);
 
                 handleMouseClick(mouseWorld);
             }
         }
     }
 
-    void Scene::cancelDoubleMove()
-    {
+    void Scene::cancelDoubleMove(){
         mode = NORMAL;
         infoLayer->setDoubleMoveMessage("");
         infoLayer->setMoveMessage("");
     }
 
-    void Scene::onTicketChosen(int destination, state::Ticket ticket)
-    {
+    void Scene::onTicketChosen(int destination, state::Ticket ticket){
         const int player = engine.getCurrentPlayerIndex();
         const unsigned int before = engine.getRecord().size();
 
-        switch (mode)
-        {
-            case MoveMode::NORMAL:
-            {
+        switch (mode){
+            case MoveMode::NORMAL:{
                 const auto error = engine::Rules::checkMove(gameState, player, destination, ticket);
 
-                if (error != engine::MOVE_ALLOWED)
-                {
+                if (error != engine::MOVE_ALLOWED){
                     infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
                 engine.addCommand(std::make_unique<engine::MoveCommand>(player, destination, ticket));
                 engine.update();
-                if (engine.getRecord().size() > before)
-                {
+                if (engine.getRecord().size() > before){
                     std::cout << gameState.getPlayers()[player]->getDisplayName()
                               << " -> " << destination << std::endl;
                     infoLayer->setMoveMessage("");
@@ -323,11 +299,9 @@ namespace render {
                 break;
             }
 
-            case MoveMode::DOUBLE_FIRST:
-            {
+            case MoveMode::DOUBLE_FIRST:{
                 const auto error = engine::Rules::checkMove(gameState, player, destination, ticket);
-                if (error != engine::MOVE_ALLOWED)
-                {
+                if (error != engine::MOVE_ALLOWED){
                     infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
@@ -339,12 +313,10 @@ namespace render {
                 break;
             }
 
-            case MoveMode::DOUBLE_SECOND:
-            {
+            case MoveMode::DOUBLE_SECOND:{
                 const auto error = engine::Rules::checkDoubleMove(
                     gameState, player, firstDestination, firstTicket, destination, ticket);
-                if (error != engine::MOVE_ALLOWED)
-                {
+                if (error != engine::MOVE_ALLOWED){
                     infoLayer->setMoveMessage(engine::Engine::describe(error));
                     break;
                 }
@@ -352,8 +324,7 @@ namespace render {
                     player, firstDestination, firstTicket, destination, ticket));
                 engine.update();
                 cancelDoubleMove();
-                if (engine.getRecord().size() > before)
-                {
+                if (engine.getRecord().size() > before){
                     std::cout << "Mister X double move -> " << firstDestination
                               << " -> " << destination << std::endl;
                     infoLayer->setMoveMessage("");
@@ -377,8 +348,9 @@ namespace render {
         } while (progressed && !engine::Rules::isGameOver(gameState));
         waitingNextPlayer = true;
 
-        if (engine::Rules::isGameOver(gameState))
+        if (engine::Rules::isGameOver(gameState)) {
             overlayLayer->showGameOver();
+        }
         else {
             std::string nextPlayerName = gameState.getCurrentPlayer()->getDisplayName();
             overlayLayer->showTurnTransition(nextPlayerName);
@@ -386,21 +358,20 @@ namespace render {
     }
 
     // Tant que le joueur courant est bloqué, il passe automatiquement
-    std::string Scene::autoPass()
-    {
+    std::string Scene::autoPass() const{
         std::string message;
-        while (!engine::Rules::isGameOver(gameState))
-        {
+        while (!engine::Rules::isGameOver(gameState)){
             int player = engine.getCurrentPlayerIndex();
-            if (!engine::Rules::getLegalMoves(gameState, player).empty())
+            if (!engine::Rules::getLegalMoves(gameState, player).empty()) {
                 break;                                    // il peut jouer.
+            }
 
             unsigned int before = engine.getRecord().size();
             engine.addCommand(std::make_unique<engine::PassCommand>(player));
             engine.update();
-            if (engine.getRecord().size() == before)
+            if (engine.getRecord().size() == before) {
                 break;                                    // sécurité : pass refusé
-
+            }
             std::string line = gameState.getPlayers()[player]->getDisplayName()  + " cannot move and passes.";
             std::cout << line << std::endl;
             message += line + "\n";
@@ -408,11 +379,31 @@ namespace render {
         return message;
     }
 
-    bool Scene::runAI()
-    {
+    bool Scene::runAI() const{
         bool played = false;
-        while (aiTurn && !engine::Rules::isGameOver(gameState) && aiTurn())
+        while (aiTurn && !engine::Rules::isGameOver(gameState) && aiTurn()) {
             played = true;
+        }
         return played;
+    }
+
+    void Scene::updateAllowedTickets() {
+        if (!boardLayer) return;
+        const int station = boardLayer->getSelectedStationId();
+        if (station < 0) return;                       // aucune station sélectionnée
+
+        const int player = engine.getCurrentPlayerIndex();
+        std::set<state::Ticket> allowed;
+        for (const state::Ticket ticket : {state::TaxiTicket, state::BusTicket,
+                                           state::TrainTicket, state::BlackTicket}) {
+            const auto error = (mode == DOUBLE_SECOND)
+                ? engine::Rules::checkDoubleMove(gameState, player, firstDestination,
+                                                 firstTicket, station, ticket)
+                : engine::Rules::checkMove(gameState, player, station, ticket);
+            if (error == engine::MOVE_ALLOWED) {
+                allowed.insert(ticket);
+            }
+                                           }
+        boardLayer->setAllowedTickets(allowed);
     }
 }
