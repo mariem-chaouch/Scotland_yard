@@ -18,7 +18,8 @@ namespace render {
     const sf::Color GOLD(212, 175, 55);
     constexpr int BACKGROUND_INDEX = 0;
     constexpr int START_BUTTON_INDEX = 1;
-    constexpr int NB_AVAILABLE_LEVELS = 2;   // HUMAN, RANDOM (passer à 3 puis 4 avec les nouvelles IA)
+    constexpr int NB_MRX_LEVELS = 4;         // HUMAN, RANDOM, HEURISTIC, ADVANCED
+    constexpr int NB_DETECTIVE_LEVELS = 2;   // HUMAN, RANDOM
 
 
     static sf::Font font;
@@ -137,14 +138,16 @@ namespace render {
         return sprites[START_BUTTON_INDEX].getGlobalBounds().contains(position);
     }
 
-    // Un clic sur le bouton d'un joueur passe au niveau suivant (cyclique)
+    // Mr X peut choisir chaque IA disponible; les détectives restent humains ou aléatoires.
     bool MainMenuLayer::onLevelButtonClicked(sf::Vector2f position)
     {
         for (int i = 0; i < static_cast<int>(levels.size()); i++)
         {
             if (levelButtonRect(i).contains(position))
             {
-                levels[i] = static_cast<ai::AILevel>((static_cast<int>(levels[i]) + 1) % NB_AVAILABLE_LEVELS);
+                const int levelCount = i == 0 ? NB_MRX_LEVELS : NB_DETECTIVE_LEVELS;
+                levels[i] = static_cast<ai::AILevel>(
+                    (static_cast<int>(levels[i]) + 1) % levelCount);
                 return true;
             }
         }

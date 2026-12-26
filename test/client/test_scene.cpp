@@ -464,6 +464,25 @@ BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
     BOOST_CHECK(!menu.onLevelButtonClicked({10.f, 10.f}));
 }
 
+BOOST_AUTO_TEST_CASE(TestMainMenuCanSelectAdvancedForMrX)
+{
+    GameState gameState;
+    MainMenuLayer menu(5, gameState);
+
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(0)));
+    BOOST_CHECK(menu.getLevels()[0] == ai::RANDOM);
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(0)));
+    BOOST_CHECK(menu.getLevels()[0] == ai::HEURISTIC);
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(0)));
+    BOOST_CHECK(menu.getLevels()[0] == ai::ADVANCED);
+
+    // Detective choices stay HUMAN/RANDOM because their advanced controller is not implemented.
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(1)));
+    BOOST_CHECK(menu.getLevels()[1] == ai::RANDOM);
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(1)));
+    BOOST_CHECK(menu.getLevels()[1] == ai::HUMAN);
+}
+
 BOOST_AUTO_TEST_CASE(TestSceneMoveThenTransition, * boost::unit_test::precondition(hasDisplay))
 {
     engine::Engine engine;

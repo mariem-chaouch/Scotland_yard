@@ -1,5 +1,6 @@
 #include "AIFactory.h"
 #include "RandomAI.h"
+#include "MrXAdvancedAI.h"
 #include "MrXHeuristicAI.h"
 #include "state/MrX.h"
 
@@ -16,7 +17,10 @@ namespace ai {
         if (level == HEURISTIC && isMrX)
             return std::make_unique<MrXHeuristicAI>(state, seed);
 
-        //TODO : DetectiveHeuristicAI and AdvancedAI
+        if (level == ADVANCED && isMrX)
+            return std::make_unique<MrXAdvancedAI>(state);
+
+        // Les détectives gardent leur contrôleur aléatoire pour ADVANCED.
         return std::make_unique<RandomAI>(state, seed);
     }
 }
