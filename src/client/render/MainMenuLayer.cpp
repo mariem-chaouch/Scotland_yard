@@ -18,7 +18,7 @@ namespace render {
     const sf::Color GOLD(212, 175, 55);
     constexpr int BACKGROUND_INDEX = 0;
     constexpr int START_BUTTON_INDEX = 1;
-    constexpr int NB_AVAILABLE_LEVELS = 2;   // HUMAN, RANDOM (passer à 3 puis 4 avec les nouvelles IA)
+    constexpr int NB_AVAILABLE_LEVELS = 3;
 
 
     static sf::Font font;
