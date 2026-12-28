@@ -459,6 +459,9 @@ BOOST_AUTO_TEST_CASE(TestMainMenuLevelButtonsCycle)
     BOOST_CHECK(menu.getLevels()[0] == ai::HUMAN);
 
     BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(2)));
+    BOOST_CHECK(menu.getLevels()[2] == ai::HEURISTIC);
+
+    BOOST_CHECK(menu.onLevelButtonClicked(levelButtonCenter(2)));
     BOOST_CHECK(menu.getLevels()[2] == ai::HUMAN);
 
     BOOST_CHECK(!menu.onLevelButtonClicked({10.f, 10.f}));
